@@ -101,7 +101,9 @@ func handle(event: InputEvent) -> void:
 	elif is_instance_valid(app.modal):
 		_modal_open = true
 		if key == KEY_ESCAPE:
-			if not app.age_pending: app._close_modal()
+			if not app.age_pending: app._dismiss_modal()
+		elif key in [KEY_PAGEUP, KEY_PAGEDOWN]:
+			_scroll_text(125 if key == KEY_PAGEDOWN else -125)
 		elif key in DIRECTIONS or key in [KEY_E, KEY_ENTER, KEY_SPACE, KEY_TAB]:
 			_menu(key, event is InputEventKey and event.shift_pressed)
 		else:

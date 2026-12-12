@@ -316,13 +316,13 @@ func _update_finale(p: float) -> void:
 	match phase:
 		"invitation":
 			_phase_label.text = "01  /  ABOVE THE NEON, BELOW YOUR STANDARDS"
-			caption_label.text = "%s crosses the terrace. %s is waiting. For once, that ridiculous collar is not the main attraction." % [_player_name, _partner_name]
+			caption_label.text = str(encounter.get("invitation", "%s crosses the terrace. %s is waiting. For once, that ridiculous collar is not the main attraction." % [_player_name, _partner_name]))
 		"together":
 			_phase_label.text = "02  /  THE FEELING IS MUTUAL"
 			caption_label.text = "%s: 'Come here, you magnificent fashion emergency.' The city sparkles. So does your luck." % _partner_name
 		"privacy":
 			_phase_label.text = "03  /  THE CAMERA EXCUSES ITSELF"
-			caption_label.text = "The curtains close. The narrator waits outside. For the first time tonight, nobody needs a walkthrough."
+			caption_label.text = str(encounter.get("interlude", "The curtains close. The narrator waits outside. For the first time tonight, nobody needs a walkthrough."))
 		"sunrise":
 			_phase_label.text = "04  /  MORNING GLORY. STRICTLY THE SUNRISE."
 			caption_label.text = _aftermath_caption

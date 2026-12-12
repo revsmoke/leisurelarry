@@ -44,6 +44,13 @@ func play_cue(cue: String) -> void:
 	_player.stream = _streams[cue]
 	_player.play()
 
+func play_prop(icon: String) -> void:
+	if not enabled or volume <= 0.0 or not is_instance_valid(_player): return
+	var sound := preload("res://scripts/foley_sounds.gd").effect(icon)
+	if sound:
+		_player.stream = sound
+		_player.play()
+
 func _make_stream(notes: Array) -> AudioStreamWAV:
 	var samples_per_note := int(SAMPLE_RATE * 0.065)
 	var data := PackedByteArray()

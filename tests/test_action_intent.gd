@@ -70,7 +70,9 @@ func _run() -> void:
 	game.command("take eve")
 	_check(_progress(game) == before and not game.completed, "Parser TAKE EVE cannot finish the game")
 	game.interact("eve", "talk")
-	_check(game.completed, "The intended final TALK still completes the story")
+	_check(not game.completed and game.consume_encounter().is_empty(), "A casual TALK can never accept a private invitation")
+	game.choose_dialogue("ending_flirt")
+	_check(game.completed, "An explicit invitation completes the story")
 
 	game = GameState.new()
 	game.room = "balcony"

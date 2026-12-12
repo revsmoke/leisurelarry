@@ -77,6 +77,16 @@ Completed-session and encounter flags use the existing version-3 save format. In
 
 `party_games.gd` owns deterministic game state and accepts only actions valid at its current revision. `party_panel.gd` handles controls, animation and a cancellable optional rival request; `party_table.gd` draws the cards, prompt stage and pool geometry. The local preview's server-only Jev service receives the rival's own cards and public discard count, or the fictional confession context. It chooses from a closed set of legal policies/reviewed quips. It sees no opposing cards, deck order, save or quest flags. All rules, scoring and execution remain in code. A short deadline, strict validation and local fallback keep the game playable without the service. Closing, rematching and changed revisions invalidate outstanding work; Pass never needs a call. Normal hosted Web exports use local decisions, and QA playtests do not activate this optional service. [Research, bounded experiments and service limits](party-jev-research.md).
 
+## Room 69 and the morning after
+
+Didi’s suite is a playable detour. Chaz or Chloe can take you there from the hotel lobby, Didi can invite you after the cabaret, and the rooftop conversation lets you put off the private invitation to go to the party. The return button brings you back to the room you left. A fourth entrance in the victory screen returns to the pool deck.
+
+- In **Key Party**, a matching key only works when both invitations agree. Every three-round deal includes a match and a case where the best answer is to leave the keys in the bowl. Any miss gets an explanation and another try.
+- In **Skin Flick Foley**, the player dubs three scenes in a low-budget movie. Every sound has a written equivalent. There are 17 scenarios and 11 synthesized sound effects across the two games. The prompts, feedback and rules are local.
+- Each completed game leaves one wrapper clue in the journal. The saved evening seed determines the color and shape, so loading between games gives the same answer. A correct wrapper reveals the Golden Ticket. No one has agreed to sex by winning a game. Every trip past the velvet rope asks again. A dance, an opt-in encounter or an exit are all valid, with identical access to the pool party.
+- Five optional version-3 save flags track the two completions, ticket, dance and private party. The load validator checks prerequisites. An individual hand starts fresh after leaving. The side trip costs no money or score and cannot complete the main romance.
+- The rooftop date requires an explicit choice, even if the player keeps talking. The private scene leads to a sunrise dance with four guests who can reflect earlier favors, dates and games. Golden Ticket holders get fireworks and a hidden outtake. Poses, replay and returning to the dance leave the saved game alone. Reduced motion keeps stills and manual poses.
+
 ## Visual direction
 
 The backgrounds reinterpret the original game's theatrical room staging with much richer surfaces: saturated magenta and cyan neon, burgundy upholstery, aged brass, emerald tile, violet night skies and wet reflections. The room art is detailed illustration with pixel-like texture, not an attempt to reproduce the original AGI palette or exact pixel grid. Actors are deliberately simple and rendered independently so their movement is readable over the scenery.
@@ -127,7 +137,7 @@ This build does not claim parity with every mechanism, joke, location or branch 
 - The original paid-encounter, wedding, honeymoon, inflatable-doll or mushroom-teleport scenes.
 - Blackjack split, double-down or insurance options; simulated taxi service, a dynamic clock or a death system.
 - Fully animated character portraits, lip sync, voice acting or long-form cinematic story sequences. Short travel and private-encounter vignettes are included.
-- A physically navigable city, obstacle-aware pathfinding, gamepad support, localization or touch-specific interface layout.
+- A physically navigable city, obstacle-aware pathfinding, localization or touch-specific interface layout.
 - A fully open natural-language parser or combinatorial responses for every possible object pair.
 
 These are development opportunities, not hidden prerequisites to reach the current ending. The current acceptance target is a polished, understandable complete adapted route with reliable inventory, room gates, saves, hints and a satisfying finale. Historical research, code-level tests and a successful launch are complementary evidence; none replaces playing the visible interface from the first room through completion.

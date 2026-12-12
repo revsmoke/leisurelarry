@@ -7,6 +7,7 @@ signal interaction_started(target: String, action: String)
 const SAVE_VERSION := 3
 const BarRegulars = preload("res://scripts/bar_regulars.gd")
 const PartyHosts = preload("res://scripts/party_hosts.gd")
+const Midnight = preload("res://scripts/midnight.gd")
 const max_score := 100
 const PASSWORD := "bellybutton"
 const PHONE_NUMBER := "5550987"
@@ -27,6 +28,7 @@ var _dialogue_target: String = ""
 var profile: Dictionary = {"character": "larry", "orientation": "bisexual"}
 var _pending_encounter: Dictionary = {}
 var _pending_party := ""
+var _pending_suite := false
 var bar_regulars := BarRegulars.new()
 
 const DATE_IDS := ["lounge_date", "casino_date", "garden_date"]
@@ -101,6 +103,11 @@ func consume_party_game() -> String:
 	_pending_party = ""
 	return host
 
+func consume_suite() -> bool:
+	var requested := _pending_suite
+	_pending_suite = false
+	return requested
+
 
 func _present_record(record: Dictionary) -> Dictionary:
 	for key in record:
@@ -128,6 +135,7 @@ func new_game(bar_seed: int = -1) -> void:
 	_dialogue_target = ""
 	_pending_encounter.clear()
 	_pending_party = ""
+	_pending_suite = false
 	bar_regulars.new_night(bar_seed)
 	profile = {"character": "larry", "orientation": "bisexual"}
 	configure_profile("larry", "bisexual")
@@ -239,6 +247,8 @@ func get_room(id: String = "") -> Dictionary:
 		visible.append(hotspot)
 	result.hotspots = visible
 	result.hotspots.append_array(PartyHosts.hotspots(chosen, profile))
+	if chosen == "hotel":
+		result.description += " Didi's Room 69 key party is taking walk-ins. Ask the party host."
 	for host in PartyHosts.IDS:
 		if PartyHosts.ROOMS[host] == chosen:
 			result.description += " " + actor_profile(host).name + " is hosting " + {"poker": "Strip Poker beside the parked taxi", "never": "Strip Never Have I Ever in the lobby lounge", "pool": "Strip Pool at the club's side table"}[PartyHosts.mode_for(host)] + ". TALK for a free optional game. Apparently everything on this Strip comes with a wardrobe malfunction."
@@ -363,6 +373,7 @@ func _travel_text(destination: String) -> String:
 	if not is_unlocked(resolved):
 		return _gate_message(resolved)
 	room = resolved
+	_pending_suite = false
 	_dialogue_target = ""
 	turns += 1
 	_observe_room()
@@ -626,7 +637,7 @@ func _look(key: String) -> String:
 			if flags.get("penthouse_access", false): return "The receptionist knows you as Didi's cabaret helper. Your rooftop invitation is on the guest list."
 			return "The receptionist is hosting friends upstairs after her shift. She knows the cabaret crew and has clearly earned a coffee break."
 		"elevator": return "The penthouse elevator is unlocked for you. {finale}'s rooftop gathering is upstairs." if flags.get("penthouse_access", false) else "The penthouse elevator needs the receptionist's invitation. Being nice is a promising technology."
-		"guestbook": return "Guest comment: 'Good pillows. Unsettlingly fast apples.' Five stars, with reservations."
+		"guestbook": return "Guest comment: 'Good pillows. Unsettlingly fast apples.' Five stars, with reservations. A lipstick print advertises ROOM 69. Ask the party host about the key bowl."
 		"window":
 			if flags.get("taken_voucher", false): return "The window is open and its sill is empty. You collected the espresso voucher."
 			if flags.get("window_open", false): return "The open window puts the espresso voucher within reach. Take it from the sill."
@@ -727,7 +738,7 @@ func _talk(key: String) -> String:
 				if flags.get("eve_choices_used", false): return "{finale} makes room on the chaise. 'Tell me what kind of evening you want, {player}.' Choose a story, ask a question, or decide how the night ends."
 				if not flags.get("eve_story_shared", false): return _eve_story()
 				if not flags.get("eve_heard", false): return _eve_gardens()
-				return _finish_evening("ending_flirt")
+				return "{finale} takes your hand. 'I'd love some time alone with you. Or we can go see what Didi did with that waterbed.' Pick an invitation or stay friends. The night is yours."
 			if flags.get("eve_met", false) and dialogue_options("eve").is_empty():
 				if inventory.has("apple"): return "{finale} glances at the apple. 'You brought breakfast. Is that for sharing?' Offer the fresh apple from your pockets."
 				if flags.get("apple_grown", false): return "{finale}: 'My planter only makes one apple. It deserves an audience, preferably a hungry one.' Take the ripe apple from Moonlight Garden and bring it back."
@@ -821,7 +832,9 @@ func _dialogue_options_raw(target: String = "") -> Array:
 				options.append({"id": "dance_copy", "label": "Let Didi lead and copy her steps"})
 			if _help_ready():
 				if not flags.get("show_completed", false): options.append({"id": "show_start", "label": "Watch Didi's Accountants of Desire"})
-				else: options.append({"id": "didi_encore", "label": "Ask what happens after the applause"})
+				else:
+					options.append({"id": "didi_encore", "label": "Ask what happens after the applause"})
+					options.append({"id": "midnight", "label": "Go to Didi's after-party · Room 69"})
 		"phone":
 			if flags.get("phone_called", false):
 				if not flags.get("manager_setup", false): options.append({"id": "manager_setup", "label": "Discuss Didi's show with the stage manager"})
@@ -843,7 +856,7 @@ func _dialogue_options_raw(target: String = "") -> Array:
 			if flags.get("apple_given", false) and flags.get("eve_story_shared", false) and flags.get("eve_heard", false):
 				options.append({"id": "ending_flirt", "label": "Ask {finale} to get laid: a private sunrise for two"})
 				options.append({"id": "ending_friends", "label": "Stay friends for now · keep the night open"})
-				options.append({"id": "ending_afterparty", "label": "Suggest Didi's after-party · decide later"})
+				options.append({"id": "ending_afterparty", "label": "Visit Didi's after-party · decide later"})
 	return options
 
 
@@ -863,6 +876,9 @@ func _choose_dialogue_text(id: String) -> String:
 	if id.begins_with("date_"): return _choose_date(id)
 	if id.begins_with("eve_") or id == "cultivar_midlife": flags["eve_choices_used"] = true
 	match id:
+		"midnight":
+			_pending_suite = true
+			return "Didi's after-party, Room 69. A key bowl, a skin flick and chocolates with a very adult center. You can leave whenever you like."
 		"buy_whiskey": return _buy("whiskey", 10)
 		"promotion_brief":
 			flags["promotion_brief"] = true
@@ -915,7 +931,7 @@ func _choose_dialogue_text(id: String) -> String:
 			flags["show_skipped"] = true
 			_note("Skipped to Didi's curtain call. She thanked {player} for helping and invited you to the after-show gathering.")
 			return "You catch the curtain call and a flying ledger. Didi thanks you for the help. 'After-show gathering later. Bring a friend. Preferably one with a better tie.' The invitation and every puzzle remain yours."
-		"didi_encore": return "Didi: 'After the applause? We count the till, steal the remaining chocolates, and argue about art. Come back with a friend. Yours is the collar everyone can hide under.'"
+		"didi_encore": return "Didi: 'Room 69. Keys in the bowl, hands to yourselves until invited. If you find a Golden Ticket in the chocolates, save me the wrapper. It's the entire budget for my next costume.'"
 		"manager_setup":
 			flags["manager_setup"] = true
 			_note("The stage manager knows the hotel receptionist. After discussing Didi's completed setup, {player} can ask him for an introduction.")
@@ -990,23 +1006,37 @@ func _finish_evening(tone: String) -> String:
 	if tone == "ending_afterparty":
 		flags["eve_choices_used"] = true
 		flags["ending_afterparty"] = true
-		_note("Suggested Didi's after-party to {finale}. You both agreed to decide after a little more rooftop time.")
-		return "'Didi's throwing an after-party,' you say. {finale}: 'Lovely. Let's decide after a little more time up here.' The party can wait, and so can any proposition. You remain on the roof; the evening continues."
+		_pending_suite = true
+		_note("Visited Didi's party in Room 69. Talk to {finale} on the roof again when you're ready to decide.")
+		return "{finale} grins. 'Go on, see what Didi's cooked up. I'll save you a spot on the chaise.' Talk again on the roof when you're ready."
 	if tone != "ending_flirt" or not is_eligible_partner("eve"): return "That invitation is unavailable."
 	flags["ending_flirt"] = true
+	_pending_suite = false
 	flags["encounter_eve"] = true
 	completed = true
 	_award("ending", "Got laid with {finale}. Private company and a collar mercifully left outside.")
-	_pending_encounter = {"partner": "eve", "name": finale_name(), "gender": finale_gender(), "title": "DO NOT DISTURB · THE GRAND FINALE", "caption": present("{finale}: 'Yes. Come with me. The collar can get its own room.' The door closes. Later: {player} and {finale} got laid. The city survived; the hairstyle may need professional help."), "finale": true}
+	_pending_encounter = finale_event()
 	return ending_text() + " THE END. You can keep exploring or start a different evening."
 
 
 func ending_title() -> String:
 	return "YOU GOT LAID"
 
+func finale_event() -> Dictionary:
+	if not completed or not flags.get("encounter_eve", false): return {}
+	var opener := "{player} offers a hand. 'Want to get out of here, just us?' {finale} takes it. 'Yes. I've wanted to kiss you since the apple.'"
+	if flags.get("cultivar_named", false):
+		opener = "'Fancy a little more Midlife Crisps, just us?' {finale} pulls you close. 'Hell yes. This time, hold the fruit.'"
+	elif flags.get("eve_boasted", false):
+		opener = "{player} takes a breath. 'Honestly? I'd love to spend the night with you.' {finale} grins. 'Yes. That was a damn good consultation.'"
+	var interlude := "The curtains close. The narrator waits outside. For the first time tonight, nobody needs a walkthrough."
+	if flags.get("midnight_foley", false):
+		interlude = "A bedspring goes BOING. Didi, three floors down in the sound booth, holds up both hands. 'That one wasn't me.'"
+	return {"partner": "eve", "name": finale_name(), "gender": finale_gender(), "title": "DO NOT DISTURB · THE GRAND FINALE", "invitation": present(opener), "interlude": interlude, "caption": present("{player} and {finale} got laid. Twice, if you count the encore. Somewhere below, a poolside DJ drops the needle…"), "finale": true}
+
 
 func ending_text() -> String:
-	return present("'Want a private sunrise for two?' you ask. {finale} grins. 'Yes. Come with me. And leave the sales pitch with the collar.' The door closes; the neon tactfully looks away. Later: {player} and {finale} got laid. Two delighted adults, one spectacularly rumpled suit, and absolutely no dignity left in the hairdo. Mission accomplished.")
+	return present("{player} and {finale} got laid. At dawn, {finale} slips an apple seed into your palm. 'Plant this one the slow way. Come back Sunday?' 'For the gardening?' 'Eventually.'")
 
 
 func epilogue() -> String:
@@ -1015,6 +1045,11 @@ func epilogue() -> String:
 
 func _epilogue_text() -> String:
 	var callbacks: Array[String] = []
+	if flags.get("midnight_orgy", false): callbacks.append("Room 69 sends a thank-you card signed by everyone at the orgy. It unfolds across three lanes of traffic.")
+	elif flags.get("midnight_dance", false): callbacks.append("The conga line from Room 69 reaches Reno. Its tail is still ordering breakfast.")
+	elif flags.get("midnight_ticket", false): callbacks.append("Your Golden Ticket gets the VIP treatment. A bellhop takes it down to the pool in its own tiny robe.")
+	if flags.get("midnight_keys", false): callbacks.append("The key party elects you Most Likely to Read the Room. The previous winner was a thermostat.")
+	if flags.get("midnight_foley", false): callbacks.append("Your sound work gets a standing ovation at the drive-in. Three cars need new shocks.")
 	callbacks.append("Lefty's winner still wears the golden pin; the bouncer now checks tickets before biceps." if flags.get("backstage_social", false) else "The bouncer missed the final bowling score while applauding the cabaret. He blames channel six.")
 	callbacks.append("Didi bills you as The {player_Person} Who Could Be Written Off. Your tie is considering representation." if flags.get("rehearsal_done", false) else "Didi's ring, flowers, and chocolates earn a standing ovation. The props demand a bigger dressing room.")
 	callbacks.append("At the hotel, your name remains on the guest list under Useful Human, an unexpected promotion." if flags.get("hotel_social", false) else "The receptionist remembers the espresso. The service window has never opened so easily.")
@@ -1346,10 +1381,14 @@ func record_party_game(host: String, result: String) -> void:
 
 func _party_options(host: String) -> Array:
 	var prefix := "party|" + host + "|"
+	var suite := {"id": "midnight", "label": "Room 69 · key party & skin flicks"}
 	if flags.get("party_invited_" + host, false):
-		return [{"id": prefix + "accept", "label": "Yes — a private nightcap and a little more trouble"}, {"id": prefix + "decline", "label": "Keep it friendly tonight"}]
+		var replies := [{"id": prefix + "accept", "label": "Yes — a private nightcap and a little more trouble"}, {"id": prefix + "decline", "label": "Keep it friendly tonight"}]
+		if host == "party_host": replies.append(suite)
+		return replies
 	var title: String = {"poker": "Strip Poker", "never": "Strip Never Have I Ever", "pool": "Strip Pool"}[PartyHosts.mode_for(host)]
 	var options := [{"id": prefix + "play", "label": "Play " + title + " · free"}]
+	if host == "party_host": options.append(suite)
 	if flags.get("party_played_" + host, false) and not flags.get("party_encounter_" + host, false):
 		options.append({"id": prefix + "flirt", "label": "Flirt after the game · is the attraction mutual?"})
 	return options
@@ -1396,6 +1435,7 @@ func _resolve_target(value: String) -> String:
 	for spot in get_room().hotspots:
 		if str(spot.id) == key or str(spot.label).to_lower() == key: return spot.id
 	var aliases := {"lefty": "bartender", "drunk": "patron", "regular": "patron", "thirsty regular": "patron", "tv": "television", "wall": "graffiti", "graffiti": "graffiti", "sink basin": "basin", "dish": "basin", "door": "bouncer", "didi": "dancer", "girl": "dancer" if room == "disco" else "eve", "dance floor": "dancefloor", "floor": "dancefloor", "telephone": "phone", "spare rope": "rigging", "stage rope": "rigging" if room == "disco" else "rope", "slot machine": "slots", "slot": "slots", "21": "blackjack", "blackjack": "blackjack", "wine shelf": "wine_shelf", "machine": "espresso" if room == "shop" else "slots", "coffee machine": "espresso", "espresso machine": "espresso", "bum": "busker", "musician": "busker", "garbage": "bin", "trash": "bin", "reception": "receptionist", "service window": "window", "plot": "planter", "bushes": "planter", "apple tree": "tree", "high cabinet": "cabinet", "news": "newsbox", "flower cart": "flowercart", "railing": "railing"}
+	if room == "hotel" and key in ["party host", "host", "lounge host"]: return "party_host"
 	if key == finale_name().to_lower(): return "eve"
 	for date_id in DATE_IDS + BarRegulars.IDS + PartyHosts.IDS:
 		if key == str(actor_profile(date_id).name).to_lower(): return date_id
@@ -1503,6 +1543,7 @@ func load_game(path: String = "user://savegame.json") -> String:
 	for key in ["cash", "score", "turns"]:
 		if not (data.get(key) is int or data.get(key) is float): return "That save has invalid numbers. Your current evening is unchanged."
 	if not data.get("completed") is bool: return "That save has an invalid ending. Your current evening is unchanged."
+	if not Midnight.valid(data.flags): return "That save has inconsistent party clues. Your current evening is unchanged."
 	var saved_profile: Variant = data.get("profile", {"character": "larry", "orientation": "bisexual"} if int(data.version) == 1 else {})
 	if not saved_profile is Dictionary or saved_profile.get("character") not in ["larry", "lisa"] or saved_profile.get("orientation") not in ["bisexual", "heterosexual", "homosexual"]:
 		return "That save has an invalid character profile. Your current evening is unchanged."
@@ -1517,6 +1558,7 @@ func load_game(path: String = "user://savegame.json") -> String:
 		saved_bar.new_night(int(JSON.stringify(data).hash()) % 2147483647)
 	bar_regulars = saved_bar
 	_pending_party = ""
+	_pending_suite = false
 	profile = {"character": saved_profile.character, "orientation": saved_profile.orientation}
 	_refresh_profile_content()
 	room = data.room

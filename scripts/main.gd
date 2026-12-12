@@ -10,6 +10,8 @@ const EncounterCutscene = preload("res://scripts/encounter_cutscene.gd")
 const HotspotLayout = preload("res://scripts/hotspot_layout.gd")
 const CasinoPanel = preload("res://scripts/casino_panel.gd")
 const PartyPanel = preload("res://scripts/party_panel.gd")
+const MidnightPanel = preload("res://scripts/midnight_panel.gd")
+const WrapParty = preload("res://scripts/wrap_party.gd")
 const INK := Color("0d0a20")
 const PANEL := Color("211b39")
 const EDGE := Color("493d62")
@@ -59,6 +61,7 @@ var last_message := ""
 var ending_shown := false
 var casino_panel: Control
 var party_panel: Control
+var midnight_panel: MidnightPanel
 var qa_mode := false
 var qa_bridge: Node
 var inventory_scroll: ScrollContainer
@@ -596,6 +599,7 @@ func _render() -> void:
 		_ending.call_deferred()
 	var party_host: String = game.consume_party_game()
 	if not party_host.is_empty(): _open_party(party_host)
+	if game.consume_suite(): _open_suite()
 
 func _build_hotspot(h: Dictionary) -> void:
 	var point := Vector2(float(h.get("x", 0.5)) * 1140, float(h.get("y", 0.5)) * 506)
@@ -892,7 +896,7 @@ func _present_encounter(encounter: Dictionary, persist: bool = true) -> void:
 func _replay_finale() -> void:
 	if is_cinematic() or setup_open or resume_pending or not game.completed or not game.flags.get("encounter_eve", false): return
 	ending_shown = false
-	_present_encounter({"partner": "eve", "name": game.finale_name(), "gender": game.finale_gender(), "title": "THE GRAND FINALE · A NIGHT TO REMEMBER", "caption": game.ending_text(), "finale": true}, false)
+	_present_encounter(game.finale_event(), false)
 
 func _finish_encounter() -> void:
 	if not is_instance_valid(encounter_cutscene): return
@@ -972,6 +976,19 @@ func _command(text: String) -> void:
 	if text.strip_edges().is_empty():
 		return
 	var normalized := text.strip_edges().to_lower()
+	if normalized in ["room 69", "go room 69", "enter room 69", "key party", "play key party", "play foley"]:
+		parser.clear()
+		parser.release_focus()
+		var host: String = {"hotel": "party_host", "disco": "dancer", "rooftop": "eve"}.get(game.room, "")
+		var choice := "ending_afterparty" if host == "eve" else "midnight"
+		if not host.is_empty() and game.dialogue_options(host).any(func(option): return option.id == choice):
+			game.interact(host, "talk")
+			_choose_dialogue(choice)
+			if is_instance_valid(midnight_panel) and normalized in ["play key party", "key party", "play foley"]:
+				midnight_panel.start_game("foley" if normalized == "play foley" else "keys")
+			return
+		_say("ROOM 69", "Ask the party host in the Come-On Inn lobby about Room 69. Didi also has invitations after her show.")
+		return
 	if qa_mode and normalized in ["save", "save game", "load", "load game", "restore"]:
 		parser.clear()
 		_say("QA SESSION", "Save and load are disabled in this isolated playtest.")
@@ -1119,7 +1136,7 @@ func _toggle_music() -> void:
 	_apply_music_preferences()
 	_save_preferences()
 
-func _modal_base(title: String, subtitle: String, height: float = 660) -> Control:
+func _modal_base(title: String, subtitle: String, height: float = 660, width: float = 800) -> Control:
 	_set_pockets(false)
 	_close_modal()
 	modal = Control.new()
@@ -1129,13 +1146,17 @@ func _modal_base(title: String, subtitle: String, height: float = 660) -> Contro
 	dim.color = Color(0.02, 0.015, 0.08, 0.76)
 	dim.size = modal.size
 	modal.add_child(dim)
-	var p := _panel(modal, Rect2((canvas.size.x - 800) / 2, (canvas.size.y - height) / 2, 800, height), Color("18132d"), Color("594668"), 22)
+	var p := _panel(modal, Rect2((canvas.size.x - width) / 2, (canvas.size.y - height) / 2, width, height), Color("18132d"), Color("594668"), 22)
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
-	_label(p, title, Rect2(34, 25, 630, 54), 31)
-	_label(p, subtitle, Rect2(34, 86, 725, 34), 16, MUTED)
-	_button(p, "×", Rect2(711, 27, 52, 43), _close_modal)
+	_label(p, title, Rect2(34, 25, width - 170, 54), 31)
+	_label(p, subtitle, Rect2(34, 86, width - 75, 34), 16, MUTED)
+	_button(p, "×", Rect2(width - 89, 27, 52, 43), _dismiss_modal)
 	_refresh_companion()
 	return p
+
+func _dismiss_modal() -> void:
+	if is_instance_valid(midnight_panel): midnight_panel.dismiss()
+	else: _close_modal()
 
 func _close_modal() -> void:
 	if is_cinematic():
@@ -1152,6 +1173,7 @@ func _close_modal() -> void:
 	if is_instance_valid(party_panel):
 		party_panel.close_game()
 		party_panel = null
+	midnight_panel = null
 	if is_instance_valid(modal):
 		remove_child_if_needed(modal)
 		modal.queue_free()
@@ -1176,6 +1198,16 @@ func _open_casino(mode: String) -> void:
 		_autosave()
 	)
 	casino_panel.dismissed.connect(_close_modal)
+
+func _open_suite(from_ending := false) -> void:
+	if from_ending and not game.completed: return
+	if is_cinematic() or age_pending or setup_open or resume_pending: return
+	var panel := _modal_base("Room 69    /    Didi’s after-party", "THE COME-ON INN     •     ADULTS ONLY     •     KEYS CHECKED, INHIBITIONS OPTIONAL", 900, 1024)
+	midnight_panel = MidnightPanel.new()
+	midnight_panel.position = Vector2(32,120)
+	panel.add_child(midnight_panel)
+	midnight_panel.setup(self, from_ending)
+	_cue("travel_elevator")
 
 func _open_party(host: String) -> void:
 	if not GameState.PartyHosts.IDS.has(host) or game.room != GameState.PartyHosts.ROOMS[host]: return
@@ -1206,10 +1238,7 @@ func remove_child_if_needed(node: Node) -> void:
 
 func _map() -> void:
 	if is_cinematic(): return
-	var p := _modal_base("Lost Wages   /   City map","Taxi rides are free. Your dignity travels separately.",830)
-	p.size.x = 1090
-	p.position.x = (canvas.size.x - p.size.x) * 0.5
-	p.get_child(2).position.x = 1006
+	var p := _modal_base("Lost Wages   /   City map","Taxi rides are free. Your dignity travels separately.",830,1090)
 	var city := preload("res://scripts/neon_city.gd").new()
 	city.position = Vector2(24,125)
 	city.scale = Vector2.ONE * 0.93
@@ -1391,19 +1420,67 @@ func _new_game() -> void:
 	_autosave()
 
 func _ending() -> void:
-	var p := _modal_base(game.ending_title(), "Your evening is complete. Exploration points are optional.", 750)
+	var golden: bool = game.flags.get("midnight_ticket", false)
+	var guests := GameState.Midnight.guests(game)
+	var cast := ", ".join(guests.map(func(guest): return guest.name))
+	var heading := "The Golden Ticket pool party" if golden else "The morning after-party"
+	var p := _modal_base(game.ending_title() + "    /    " + heading, "", 930, 1024)
+	var credit: Label = p.get_child(1)
+	credit.position.y = 80
+	credit.add_theme_color_override("font_color", Color("ffcd72") if golden else MINT)
+	credit.add_theme_font_size_override("font_size", 19)
+	var stage := WrapParty.new()
+	stage.position = Vector2(32,115)
+	p.add_child(stage)
+	stage.celebrate(_visual_profile(), guests, golden, reduced_motion, preload("res://assets/backgrounds/neon-wrap.png"))
+	var billing := game.present("Starring {player} & {finale}   •   With ") + cast
+	credit.text = billing
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(34, 142)
-	scroll.size = Vector2(732, 386)
+	scroll.position = Vector2(36, 521)
+	scroll.size = Vector2(952, 159)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	p.add_child(scroll)
-	var body := _label(scroll, game.ending_text() + "\n\nLATER THAT MORNING…\n\n" + game.epilogue(), Rect2(0, 0, 697, 0), 23)
-	body.custom_minimum_size = Vector2(697, 0)
+	var body := _label(scroll, game.ending_text() + "\n\nLATER THAT MORNING…\n\n" + game.epilogue(), Rect2(0, 0, 918, 0), 22)
+	body.custom_minimum_size = Vector2(918, 0)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label(p, "%d / 100 EXPLORATION POINTS  ·  %d MOVES" % [game.score, game.turns], Rect2(34, 541, 730, 31), 16, MINT)
-	_button(p, "Replay finale", Rect2(34, 588, 732, 45), _replay_finale, true)
-	_button(p, "Stay a little longer", Rect2(34, 654, 349, 52), _close_modal)
-	_button(p, "One more evening", Rect2(401, 654, 365, 52), _character_setup.bind(true), true)
+	_label(p, "%d / 100 EXPLORATION POINTS    •    %d MOVES    •    SCROLL FOR THE MORNING GOSSIP" % [game.score, game.turns], Rect2(36, 694, 950, 32), 16, MINT)
+	var pose := _button(p, "Pose for a photo", Rect2(32,742,301,61), _party_photo.bind(stage, credit, billing, false), true)
+	_button(p, "Replay finale", Rect2(345,742,292,61), _replay_finale)
+	_button(p, "Room 69 · velvet rope" if golden else "Room 69 · key party", Rect2(649,742,343,61), _open_suite.bind(true))
+	_button(p, "Stay a little longer", Rect2(32,818,301,61), _close_modal)
+	_button(p, "One more evening", Rect2(345,818,292,61), _character_setup.bind(true))
+	var resume := _button(p, "Back to the party" if reduced_motion else "Resume dancing", Rect2(649,818,343,61), _party_photo.bind(stage, credit, billing, true))
+	resume.disabled = true
+	resume.name = "ResumeDance"
+	pose.name = "Pose"
+	pose.grab_focus()
+	_refresh_companion()
+
+func _party_photo(stage: WrapParty, credit: Label, billing: String, resume: bool) -> void:
+	if not is_instance_valid(stage) or not stage.is_visible_in_tree(): return
+	if resume:
+		stage.resume_dance()
+		credit.text = billing
+	elif stage.photo_index == 2 and game.flags.get("midnight_ticket", false) and not stage.outtake:
+		stage.show_outtake()
+		sound_effects.play_prop("duck")
+		credit.text = "OUTTAKE   /   The pool toy got top billing. It was the only one with a squeaky-clean record."
+	else:
+		stage.pose_for_photo()
+		_cue("pickup")
+		var captions := [
+			"01   /   {player}’s pants went on to a successful career in aviation.",
+			"02   /   {finale} kept this one. On the fridge. Right next to a very suggestive zucchini.",
+			"03   /   They found the last of the conga line in the pool filter the following Tuesday."
+		]
+		credit.text = game.present(captions[stage.photo_index])
+	var panel := stage.get_parent()
+	panel.get_node("ResumeDance").disabled = resume
+	panel.get_node("Pose").text = "Pose for a photo" if resume else "Next pose"
+	if stage.photo_index == 2 and game.flags.get("midnight_ticket", false) and not stage.outtake:
+		panel.get_node("Pose").text = "Lost reel · play outtake"
+	panel.get_node("Pose").grab_focus()
+	_refresh_companion()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -1414,7 +1491,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.keycode == KEY_ESCAPE:
 		if is_instance_valid(modal):
-			_close_modal()
+			_dismiss_modal()
 		else:
 			selected_item = ""
 			parser.release_focus()
@@ -1542,7 +1619,7 @@ func _scroll_to_item(id: String) -> void:
 
 func _conversation(target: String) -> void:
 	if is_cinematic(): return
-	if is_instance_valid(party_panel): return
+	if is_instance_valid(party_panel) or is_instance_valid(midnight_panel): return
 	var options: Array = game.dialogue_options(target)
 	if options.is_empty(): return
 	_animate_npc(target, "talk")
@@ -1636,7 +1713,8 @@ func _settings() -> void:
 	_settings_slider(p, "Music volume", Vector2(320, 229), music_volume, _music_level)
 	_button(p, "Effects: " + ("ON" if effects_on else "OFF"), Rect2(34, 282, 250, 50), _toggle_effects)
 	_settings_slider(p, "Effects volume", Vector2(320, 299), effects_volume, _effects_level)
-	_button(p, "Read conversation transcript", Rect2(34, 371, 732, 55), _transcript)
+	_button(p, "Read conversation transcript", Rect2(34, 371, 445 if game.completed else 732, 55), _transcript)
+	if game.completed: _button(p, "Replay finale", Rect2(495, 371, 271, 55), _replay_finale, true)
 	var body := _label(p, "Keyboard: Tab moves focus. Enter selects. Esc closes a panel. Open Text & keyboard controls in your browser for readable text and the same actions.", Rect2(34, 447, 732, 112), 20, MUTED)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_button(p,"Save",Rect2(34,573,134,48),func(): _close_modal(); _save()).disabled = qa_mode

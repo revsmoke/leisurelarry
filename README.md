@@ -27,6 +27,10 @@ Your goal is explicit: **get laid with your dream date before sunrise**. Eight o
 
 Three more optional hosts offer playable party-game detours: an off-duty cabbie at the taxi stand, a hotel-lounge host, and a Studio 69 pool regular. Finish a game to open a separate flirtation; accepting or declining it is independent of your score. All eleven optional encounters leave the main Eve/Adam goal intact.
 
+**Room 69 is open.** Talk to Chaz or Chloe in the Come-On Inn lobby, or type `room 69` there. Didi’s Key Party and Skin Flick Foley each have three rounds. Win both wrapper clues and inspect the chocolate tin. Your ticket is an invitation. The upstairs party, a conga and leaving are separate choices, and you can change your mind on a return trip.
+
+After the rooftop finale, your date and four familiar faces take over the pool deck. Pose for photos, read the morning gossip or revisit Room 69. Scroll with the wheel, the right stick or Page Up and Page Down. Keep an eye on that photo button if you found something shiny.
+
 Profile, encounter history and the bar evening travel with your save. Version 2 saves keep their identity and progress and gain a stable bar evening. Version 1 saves default to bisexual Larry and reopen the revised rooftop invitation without losing points.
 
 ## Controls
@@ -81,7 +85,7 @@ Manual Save and Load use one slot. Progress also autosaves after actions. When a
 - 13 illustrated rooms, with [new neon scenery](docs/neon-art.md), interactive props and a working service window. Collected stool, pitcher, core, candy, and voucher disappear; the growing tree keeps its trunk after the apple is picked.
 - Three binary route choices: backstage by password/TV or Lefty's bowling promotion; Didi's elaborate prop routine or a volunteer rehearsal; hotel access by espresso favor or a stage-manager introduction. These form eight principal route combinations.
 - A player-paced Didi performance with callbacks to your actual choices, a curtain-call skip, and three comic dance styles: confident, careful, or copying Didi.
-- Authored Eve/Adam conversations and a clear winning encounter. Friendship and postponing for an after-party keep the night open. A short epilogue remembers the evening's choices.
+- Authored Eve/Adam conversations and a clear winning encounter. Friendship or a trip to Room 69 keeps the night open. Only the explicit invitation ends the story. A short epilogue remembers the evening's choices.
 - Eight optional flings: five bar regulars, a backstage costumier, casino magician, and garden photographer, with names and presentation matched to your profile. The bar stories cover a jukebox dedication, discreet appointment, zero-proof recipe, rhythm audition and rally route. The independent escort quotes an optional $20 appointment, charged once only after acceptance. Lisa and Adam have distinct pixel artwork; new signs and private-scene curtains add camp to the existing illustrations.
 - Three additional party-game hosts with original vector sprites, profile-matched identities, hover/action reactions and optional nightcaps. Poker uses a real shuffled 52-card deck; Never draws five unique prompts from 24 authored scenarios; pool resolves aiming and power deterministically. Jev can choose a legal rival draw strategy or one of eight reviewed comic reactions; it cannot change the rules, deal, score or romance outcome.
 - 18 inventory items, optional discoveries, a 100-point exploration score, and a complete evening that does not require every optional point.
@@ -154,6 +158,10 @@ Generated exports and installed dependencies are excluded from Git; the source, 
 ./tools/godot --headless --path . --script tests/test_neon_city.gd
 ./tools/godot --path . --audio-driver Dummy --resolution 360x240 --script tests/test_cast_art.gd
 ./tools/godot --headless --path . --script tests/test_memory_lifecycle.gd
+./tools/godot --headless --path . --script tests/test_midnight_games.gd
+./tools/godot --headless --path . --script tests/test_midnight_interface.gd
+./tools/godot --headless --path . --script tests/test_wrap_party.gd
+./tools/godot --path . --audio-driver Dummy --script tests/test_midnight_interface.gd -- --midnight-shots
 ./tools/godot --headless --path . --script tests/test_party_games.gd
 ./tools/godot --headless --path . --script tests/test_party_interface.gd
 ./tools/godot --headless --path . --script tests/test_party_ai_interface.gd

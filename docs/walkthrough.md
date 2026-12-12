@@ -51,7 +51,7 @@ The goal is to get laid with that host. Eleven optional flings are available: th
 26. **Go hotel**, **go penthouse**, **go rooftop**. **Give apple to Eve**.
 27. **Talk Eve** to tell her about your dance with Didi.
 28. **Talk Eve** again to listen to her story about the hotel's gardens and experimental planter.
-29. **Talk Eve** a third time after giving the apple or choose **Ask Eve/Adam to get laid: a private sunrise for two** to accept the final invitation. Watch or skip the private-scene cutscene; the outcome completes the game.
+29. Open the conversation with **Talk Eve** or **Talk Adam**. Choose **Ask Eve/Adam to get laid** to accept the private sunrise. Repeating Talk alone will never accept. Staying friends or visiting Didi’s after-party lets you return to this choice. Watch or skip the private scene to reach the sunrise pool party.
 
 The route above earns **100 / 100 points** across 25 unique milestones. The three final conversations advance one exchange; only its conclusion awards the ending points. Repeating completed actions cannot duplicate rewards. Earlier gardening is also valid—the rooftop introduction is guidance, not a new gate. Taking every scenic route is optional; the ending waits for you.
 
@@ -68,6 +68,14 @@ For any selected profile, each optional NPC's displayed name and gender are comp
 TALK to the person, LOOK at the clue, and choose the solution in conversation. A wrong answer preserves your progress. Choose the flirtation to receive an invitation, then **Yes — let’s get laid**, or take a rain check. Declining has no penalty and a later flirtation reopens the choice. Accepted encounters have a skippable scene and durable memory; they grant no score and do not finish the evening. Afterward, you can share an in-joke rather than replaying the encounter.
 
 Lefty's five seated regulars have separate, randomized clue paths; see [the bar cast guide](audits/bar-regulars.md). Their evening's clues and progress persist in your save.
+
+## Room 69 and the Golden Ticket
+
+1. Talk to the **party host** at the Come-On Inn, or type `room 69` in the lobby. Didi offers the same trip after her show at Studio 69. You can also go from the last conversation on the roof or from the victory party.
+2. Finish three rounds each of **Key Party** and **Skin Flick Foley**, in either order. Match the latest wishes of everyone involved. Leave both keys where they are if neither fits. For Foley, pick the prop that makes the sound in the director’s note. A wrong take is free. Finishing a game saves its clue. Leaving partway through starts a new set of rounds next time.
+3. Open the tin. One clue tells you the shape (heart, star or lips) and one tells you the foil (blue or pink). The right bonbon varies by evening. Try another if you hit nougat.
+4. Show the Golden Ticket. You can join the orgy, lead a conga or leave with the ticket. The ticket, fireworks and hidden extra are yours either way. You still need the private rooftop invitation to win.
+5. At the victory pool party, scroll for the cast’s morning gossip. With the ticket, take all three poses in a row and play the lost reel. If you missed the ticket, visit Room 69 directly from this screen and return. Replay the finale from the room or Options after winning.
 
 ## Optional party games
 
