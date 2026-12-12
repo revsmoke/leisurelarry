@@ -242,6 +242,20 @@ func _run() -> void:
 	_check(not app.is_cinematic() and app.game.room == "bar", "Skip arrives once in the selected room")
 	input._process(0.05)
 	_check(not app.hover_label.text.contains("Go to") and app.hover_label.text.contains("LB RB"), "Travel returns focus to the new room")
+	# A mouse click on the map switches off pad focus before arrival.
+	# There will be no new focus event to replace the old command prompt.
+	_press(KEY_M)
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = true
+	input.handle(mouse)
+	app._map_travel("casino")
+	app._skip_travel()
+	input._process(0.05)
+	_check(app.game.room == "casino" and app.hover_label.text.contains("WASD"), "Map travel by mouse clears the previous room's controller prompt")
+	app._map()
+	app._map_travel("bar")
+	app._skip_travel()
 	if not failures: _route()
 	app.qa_mode = true
 	origin = app.larry.position

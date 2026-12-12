@@ -106,6 +106,7 @@ func _input(event: InputEvent) -> void:
 		console_input.handle(event)
 
 func _set_pockets(open: bool) -> void:
+	if pockets_open and not open: _hotspot_exit()
 	pockets_open = open
 	if is_instance_valid(pocket_drawer):
 		pocket_drawer.visible = open
@@ -524,6 +525,7 @@ func _render() -> void:
 		larry.stop_dance()
 		arrival_label.text = ""
 		current_render_room = game.room
+		_hotspot_exit()
 		background.modulate = Color.WHITE if reduced_motion else Color(0.6, 0.6, 0.7)
 		if not reduced_motion: create_tween().tween_property(background, "modulate", Color.WHITE, 0.4)
 		_cue("transition")
