@@ -159,7 +159,8 @@ func _run() -> void:
 	await _command("choose manager_setup")
 	_check(app.dialogue_choice_buttons.has("manager_intro"), "Parser phone dialogue keeps the introduction actionable")
 	_close()
-	_press(app.canvas, "New evening")
+	_press(app.canvas, "Options")
+	_press(app.modal, "New evening")
 	_press(app.modal, "Start a new evening")
 	_check(app.setup_open and app.game.room == "disco", "New-evening confirmation opens a profile draft without resetting the current game")
 	_press(app.modal, "Start evening as Larry")
@@ -245,6 +246,10 @@ func _run() -> void:
 	# Collect a long pocket list through real parser actions, then inspect the new-item scroll.
 	for command in ["go street", "buy flowers", "go bar", "buy whiskey", "give whiskey to regular", "go bathroom", "take ring", "go bar", "go backroom", "take candy", "go bar", "go street", "go casino", "take pass", "go street", "go shop", "buy wine"]:
 		await _command(command)
+	await process_frame
+	await process_frame
+	app.pockets_button.pressed.emit()
+	await process_frame
 	await process_frame
 	await process_frame
 	var newest := _meta(app.inventory_box, "inventory_id", "wine")

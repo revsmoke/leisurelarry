@@ -62,6 +62,8 @@ func _run() -> void:
 	for dimensions in [Vector2i(884, 886), Vector2i(1440, 960), Vector2i(1280, 720), Vector2i(884, 886)]:
 		root.size = dimensions
 		await _settle()
+		app._set_pockets(true)
+		await _settle()
 		var viewport_size: Vector2 = root.get_visible_rect().size
 		var window := Rect2(Vector2.ZERO, Vector2(dimensions))
 		var name := str(dimensions)
@@ -69,7 +71,7 @@ func _run() -> void:
 		check(viewport_size.is_equal_approx(Vector2(dimensions)), "Viewport follows actual Window dimensions " + name)
 		check(app.size.is_equal_approx(Vector2(dimensions)), "Real scene anchors deliver Window resize to main " + name)
 		var compact: bool = dimensions.x == 884
-		var expected := Vector2(1120, 1180) if compact else Vector2(1440, 960)
+		var expected := Vector2(1120, 1030) if compact else Vector2(1440, 960)
 		check(app.canvas.size.is_equal_approx(expected), "Resized signal selects intended compact/desktop layout " + name)
 		check(window.grow(0.1).encloses(app.canvas.get_global_rect()), "Complete canvas fits actual Window " + name)
 		check(window.grow(0.1).encloses(app.parser.get_global_rect()), "Parser remains inside actual Window " + name)

@@ -142,6 +142,12 @@ func _run() -> void:
 	check(real_app.game.inventory.has("core"), "Real collection callback supplies the core")
 	companion.app = real_app
 	companion.refresh()
+	var pockets_id := ""
+	for entry in companion._snapshot.buttons:
+		if entry.text.begins_with("Pockets"): pockets_id = entry.id
+	check(companion._activate({"id": pockets_id, "revision": companion.revision}), "Companion opens the pocket drawer")
+	await process_frame
+	companion.refresh()
 	var core_id := ""
 	for entry in companion._snapshot.buttons:
 		if entry.text.ends_with("Apple core"): core_id = entry.id

@@ -45,6 +45,7 @@ func _run() -> void:
 	for viewport in [Vector2(1440, 960), Vector2(884, 886), Vector2(1280, 720)]:
 		app.size = viewport
 		app._fit()
+		app._set_pockets(true)
 		# Advance only the objective's prerequisites, leaving player saves alone.
 		app.game.new_game()
 		var milestones := ["", "promotion_brief", "whiskey_given", "password_spoken", "tv_distracted", "taken_candy", "pass", "dancer_met", "danced", "gift_ring", "gift_flowers", "gift_candy", "phone_known", "phone_called", "rope_taken", "rope_anchored", "window_open", "penthouse_access", "eve_met", "apple_grown", "apple_given", "eve_story_shared", "eve_heard", "completed"]
@@ -57,11 +58,9 @@ func _run() -> void:
 				app.game.flags[milestone] = true
 			app.objective_text.text = app.game.objective()
 			await process_frame
-			var plan: Control
+			var plan: Control = app.pocket_drawer
 			var pockets: Label
-			for child in app.canvas.get_children():
-				if child is Panel and child.position == Vector2(20, 325):
-					plan = child
+			for child in plan.get_children():
 				if child is Label and child.text == "POCKETS":
 					pockets = child
 			_check(plan.get_global_rect().encloses(app.objective_scroll.get_global_rect()), "Objective viewport remains inside plan card after '%s' at %s" % [milestone, viewport])

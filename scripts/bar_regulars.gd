@@ -103,7 +103,7 @@ func hotspots(profile: Dictionary) -> Array:
 	for seat in night.seating.size():
 		var id: String = night.seating[seat]
 		var person := actor_profile(id, profile)
-		result.append({"id": id, "label": person.name, "x": 0.085 + seat * 0.139, "y": 0.70, "kind": "person", "seated": true, "scale": 0.76})
+		result.append({"id": id, "label": person.name, "x": 0.085 + seat * 0.139, "y": 0.79, "kind": "person", "seated": true, "scale": 0.76})
 	return result
 
 func look(id: String, profile: Dictionary) -> String:

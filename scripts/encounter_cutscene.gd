@@ -165,6 +165,7 @@ func _build() -> void:
 	partner_actor = Actor.new()
 	var partner_id: String = str(encounter.get("partner", "")).to_lower()
 	partner_actor.name = "EncounterPartner"
+	partner_actor.set_meta("hotspot_id", partner_id)
 	partner_actor.gender = str(encounter.get("gender", "male" if partner_id == "adam" else "female"))
 	partner_actor.role = ("adam" if partner_actor.gender == "male" else "eve") if encounter.get("finale", false) or partner_id in ["eve", "adam"] else "romance_guest"
 	partner_actor.is_larry = false

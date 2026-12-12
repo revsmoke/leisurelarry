@@ -39,9 +39,8 @@ function readPack(buffer) {
 const references = await readdir(path.join(root, 'reference/screenshots')).catch(() => []);
 const localScreenshots = await walk(path.join(root, 'screenshots')).catch(() => []);
 const referenceStems = [...references, ...localScreenshots].filter(name => !path.basename(name).startsWith('.')).map(name => path.parse(name).name);
-const backgrounds = ['alley', 'backroom', 'balcony', 'bar', 'bathroom', 'casino', 'disco', 'garden', 'hotel', 'penthouse', 'rooftop', 'shop', 'street', 'garden-clean', 'penthouse-clean', 'backroom-clean', 'alley-clean', 'balcony-clean', 'balcony-open'];
+const backgrounds = ['strip', ...['alley', 'backroom', 'balcony', 'bar', 'bathroom', 'casino', 'disco', 'garden', 'hotel', 'penthouse', 'rooftop', 'shop'].map(room => 'neon-' + room)];
 const fonts = ['Outfit', 'SpaceGrotesk', 'NotoSansSymbols2'];
-backgrounds.push('bar-social');
 const fontLicenses = ['OFL.txt', 'SpaceGrotesk-OFL.txt', 'NotoSansSymbols2-OFL.txt'];
 const packs = [];
 if (target !== 'web') {
@@ -72,10 +71,12 @@ for (const file of packs) {
   assert.ok(names.includes('scripts/npc_animation.gdc'), 'Missing compiled NPC animation');
   assert.ok(names.includes('scripts/bar_regulars.gdc'), 'Missing compiled bar stories');
   assert.ok(names.includes('scripts/bar_actor_art.gdc'), 'Missing compiled bar cast art');
-  for (const module of ['party_games', 'party_hosts', 'party_actor_art', 'party_table', 'party_panel']) {
+  for (const module of ['party_games', 'party_hosts', 'party_actor_art', 'party_table', 'party_panel', 'cast_art', 'neon_city', 'neon_blocks', 'console_input', 'marquee']) {
     assert.ok(names.includes(`scripts/${module}.gdc`), `Missing compiled ${module}`);
   }
   assert.ok(names.includes('scripts/casino_panel.gd.remap'), 'Missing casino script remap');
+  assert.ok(names.includes('assets/night_drive.png.import'), 'Missing title poster');
+  assert.equal(names.filter(n => n.startsWith('assets/backgrounds/') && n.endsWith('.png.import')).length, backgrounds.length, 'Unexpected unused room backgrounds');
   for (const background of backgrounds) {
     assert.ok(names.includes(`assets/backgrounds/${background}.png.import`), `Missing ${background} import`);
     assert.ok(names.some(name => name.startsWith(`.godot/imported/${background}.png-`) && name.endsWith('.ctex')), `Missing ${background} texture`);

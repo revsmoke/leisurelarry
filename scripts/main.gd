@@ -10,17 +10,20 @@ const EncounterCutscene = preload("res://scripts/encounter_cutscene.gd")
 const HotspotLayout = preload("res://scripts/hotspot_layout.gd")
 const CasinoPanel = preload("res://scripts/casino_panel.gd")
 const PartyPanel = preload("res://scripts/party_panel.gd")
-const INK := Color("0c1020")
-const PANEL := Color("141b2e")
-const EDGE := Color("2a334c")
-const CREAM := Color("f6e4bc")
-const MUTED := Color("98a4be")
-const MINT := Color("70e1cb")
-const PINK := Color("ef83b6")
+const INK := Color("0d0a20")
+const PANEL := Color("211b39")
+const EDGE := Color("493d62")
+const CREAM := Color("fff1dd")
+const MUTED := Color("c2b9d9")
+const MINT := Color("53f3df")
+const PINK := Color("ff76aa")
 var game = GameState.new()
 var canvas: Control
 var scene_area: Control
 var background: TextureRect
+var front_door: Control
+var marquee: Control
+var pending_item_scroll := ""
 var hotspots: Control
 var actors: Control
 var world_effects: Control
@@ -71,7 +74,9 @@ var sound_effects: Node
 var web_companion: Node
 var selection_cancel: Button
 var arrival_label: Label
-var base_rects: Dictionary = {}
+var wide_rects: Dictionary = {}
+var small_rects: Dictionary = {}
+var stage_lights: Control
 var hint_stage := 0
 var hint_objective := ""
 var settings_button: Button
@@ -83,13 +88,31 @@ var travel_variants: Dictionary = {}
 var encounter_cutscene: Control
 var encounter_result := ""
 var logo_label: Label
-var profile_label: Label
 var finale_replay_button: Button
 var hotspot_layout_queued := false
 var setup_open := false
 var setup_can_cancel := false
 var setup_return_to_resume := false
 var resume_pending := false
+var age_pending := false
+var notice_seen := false
+var console_input: Node
+var pockets_open := false
+var pocket_drawer: Control
+var pockets_button: Button
+
+func _input(event: InputEvent) -> void:
+	if is_instance_valid(console_input):
+		console_input.handle(event)
+
+func _set_pockets(open: bool) -> void:
+	pockets_open = open
+	if is_instance_valid(pocket_drawer):
+		pocket_drawer.visible = open
+		if open and not pending_item_scroll.is_empty():
+			_scroll_to_item(pending_item_scroll)
+	_refresh_companion()
+
 var draft_character := "larry"
 var draft_orientation := "bisexual"
 
@@ -111,6 +134,9 @@ func _ready() -> void:
 	game.interaction_started.connect(_animate_npc)
 	_load_preferences()
 	_build_ui()
+	console_input = preload("res://scripts/console_input.gd").new()
+	add_child(console_input)
+	console_input.setup(self)
 	resized.connect(_fit)
 	_fit()
 	_render()
@@ -118,7 +144,7 @@ func _ready() -> void:
 	_start_music()
 	sound_effects = SoundEffects.new()
 	add_child(sound_effects)
-	sound_effects.set_enabled(effects_on and not qa_mode and DisplayServer.get_name() != "headless")
+	sound_effects.set_enabled(effects_on and not qa_mode and DisplayServer.get_name() != "headless" and not _silent_capture())
 	sound_effects.set_volume(effects_volume)
 	if OS.has_feature("web") and not qa_mode:
 		web_companion = load("res://scripts/web_companion.gd").new()
@@ -131,46 +157,103 @@ func _ready() -> void:
 	else:
 		_automation.call_deferred()
 	if DisplayServer.get_name() != "headless" and not ("--capture-all" in OS.get_cmdline_user_args() or "--smoke-ui" in OS.get_cmdline_user_args()):
-		if not qa_mode and FileAccess.file_exists("user://autosave.json"):
-			_resume_prompt.call_deferred()
-		else:
-			_character_setup.call_deferred(false)
+		_open_evening()
+
+func _open_evening() -> void:
+	if not qa_mode and not notice_seen:
+		_title_screen(true)
+	elif not qa_mode and FileAccess.file_exists("user://autosave.json"):
+		_resume_prompt()
+	else:
+		_character_setup(false)
+
+func _acknowledge() -> void:
+	if not age_pending: return
+	notice_seen = true
+	age_pending = false
+	_save_preferences()
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(() => { try { window.localStorage.setItem('last-call.notice','1') } catch (_) {} })()", true)
+	_close_modal()
+	_open_evening()
+
+func _title_screen(advisory: bool) -> void:
+	_close_modal()
+	modal = Control.new()
+	modal.size = canvas.size
+	canvas.add_child(modal)
+	var cover := ColorRect.new()
+	cover.color = INK
+	cover.size = canvas.size
+	modal.add_child(cover)
+	var face := Control.new()
+	face.size = Vector2(1440,960)
+	modal.add_child(face)
+	var poster := TextureRect.new()
+	poster.texture = load("res://assets/night_drive.png")
+	poster.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	poster.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	poster.size = face.size
+	face.add_child(poster)
+	_fade(face, Rect2(0,0,885,960), Color("090821fa"), Color("09082100"), true)
+	_fade(face, Rect2(0,675,1440,285), Color("09082100"), INK, false)
+	age_pending = advisory
+	resume_pending = not advisory
+	var title := _label(face, "LAST CALL", Rect2(75,197,800,165), 124)
+	title.add_theme_font_override("font", display_font)
+	title.rotation_degrees = -5
+	title.add_theme_color_override("font_shadow_color", Color("d71c72"))
+	title.add_theme_constant_override("shadow_offset_y", 7)
+	title.add_theme_constant_override("shadow_outline_size", 3)
+	var town := _label(face, "IN LOST WAGES", Rect2(90,338,750,108), 72, MINT)
+	town.rotation_degrees = -5
+	town.add_theme_font_override("font", display_font)
+	town.add_theme_constant_override("outline_size", 8)
+	town.add_theme_color_override("font_outline_color", Color("103453"))
+	_label(face,"L E I S U R E   S U I T    /    1 9 8 7",Rect2(86,132,670,49),24,PINK).rotation_degrees = -5
+	if advisory:
+		var card := _panel(face, Rect2(82,499,568,305), Color("140f2cec"), Color("c25a8e"),22)
+		_label(card, "18+   Adults only", Rect2(34,24,500,62),40,PINK)
+		var note := _label(card, "This game contains sexual humor, suggestive scenes and simulated gambling.", Rect2(34,94,506,91),25)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_button(card, "Got it   ·   Continue", Rect2(34,207,500,65), _acknowledge, true).grab_focus()
+	else:
+		_label(face,"Your evening is still here.",Rect2(90,498,650,60),32)
+		_button(face,"Continue evening",Rect2(90,589,455,68),_restore_autosave,true).grab_focus()
+		_button(face,"Start a new evening",Rect2(90,676,455,68),_character_setup.bind(true,false,true))
+	_fit()
+	_refresh_companion()
+
+func _fade(parent: Control, rect: Rect2, a: Color, b: Color, horizontal: bool) -> void:
+	var ramp := GradientTexture2D.new()
+	ramp.gradient = Gradient.new()
+	ramp.gradient.colors = PackedColorArray([a,b])
+	ramp.fill_to = Vector2.RIGHT if horizontal else Vector2.DOWN
+	var paint := TextureRect.new()
+	paint.texture = ramp
+	paint.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	paint.position = rect.position
+	paint.size = rect.size
+	paint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(paint)
+
+func _layout(node: Control, compact: Rect2) -> void:
+	wide_rects[node] = node.get_rect()
+	small_rects[node] = compact
+	if node is Button: node.custom_minimum_size = Vector2.ZERO
 
 func _fit() -> void:
 	var compact := size.x < 1100 and size.y / maxf(size.x, 1) > 0.85
-	var design := Vector2(1120, 1180) if compact else Vector2(1440, 960)
+	var design := Vector2(1120, 1030) if compact else Vector2(1440, 960)
 	canvas.size = design
-	for node in base_rects:
-		if not is_instance_valid(node): continue
-		var rect: Rect2 = base_rects[node]
-		node.position = rect.position
-		node.size = rect.size
-		node.scale = Vector2.ONE
-		if not compact: continue
-		if rect == Rect2(0, 0, 1440, 960): node.size = design
-		elif rect == Rect2(0, 0, 1440, 88): node.size = Vector2(1120, 128)
-		elif rect == Rect2(0, 88, 246, 872): node.size = Vector2(246, 1092)
-		elif node == money_label: node.position = Vector2(820, 22)
-		elif node == score_label: node.position = Vector2(925, 22)
-		elif rect.position.x >= 1080 and rect.position.y == 23:
-			node.position = Vector2(714 + (rect.position.x - 1080), 75)
-		elif node == settings_button: node.position = Vector2(626, 75)
-		elif node == room_title: node.position.y = 142; node.size.x = 800
-		elif node == room_subtitle: node.position.y = 177; node.size.x = 800
-		elif node == finale_replay_button: node.position = Vector2(861, 140)
-		elif node == status: node.visible = false
-		elif node == scene_area:
-			node.position = Vector2(270, 210); node.scale = Vector2.ONE * (822.0 / 1140.0)
-		elif rect == Rect2(270, 731, 1140, 112): node.position = Vector2(270, 630); node.size = Vector2(822, 330)
-		elif rect == Rect2(271, 746, 3, 80): node.position = Vector2(271, 646); node.size.y = 294
-		elif node == speaker: node.position = Vector2(292, 646); node.size.x = 776
-		elif node == dialogue: node.position = Vector2(292, 680); node.size = Vector2(776, 255)
-		elif rect.position.y == 860 and node != parser: node.position.y = 975
-		elif node == parser: node.position = Vector2(270, 1036); node.size = Vector2(822, 45)
-		elif node == exit_box: node.position = Vector2(270, 1100); node.size = Vector2(822, 70)
-		elif node == inventory_scroll: node.size.y = 466
-		elif rect.position == Vector2(20, 898): node.position.y = 1140
-	if not compact: status.visible = not finale_replay_button.visible
+	var layout := small_rects if compact else wide_rects
+	for node in layout:
+		node.position = layout[node].position
+		node.size = layout[node].size
+	scene_area.scale = Vector2.ONE * design.x / 1140.0
+	dialogue.add_theme_font_size_override("normal_font_size", 25 if compact else 20)
+	status.visible = not finale_replay_button.visible and not compact
+	music_button.visible = compact or not finale_replay_button.visible
 	var ratio := minf(size.x / design.x, size.y / design.y)
 	canvas.scale = Vector2.ONE * ratio
 	canvas.position = (size - design * ratio) / 2.0
@@ -178,7 +261,9 @@ func _fit() -> void:
 		modal.size = design
 		modal.get_child(0).size = design
 		var panel: Control = modal.get_child(1)
-		panel.position = (design - panel.size) / 2.0
+		var factor := minf(1,design.x / panel.size.x)
+		panel.scale = Vector2.ONE * factor
+		panel.position = (design - panel.size * factor) / 2.0
 
 func _exit_tree() -> void:
 	if is_instance_valid(music):
@@ -242,7 +327,7 @@ func _button(parent: Node, text: String, rect: Rect2, callback: Callable, accent
 	b.add_theme_stylebox_override("disabled", _style(INK, EDGE))
 	b.pressed.connect(func():
 		if is_cinematic(): return
-		if (setup_open or resume_pending) and (not is_instance_valid(modal) or not modal.is_ancestor_of(b)): return
+		if (age_pending or setup_open or resume_pending) and (not is_instance_valid(modal) or not modal.is_ancestor_of(b)): return
 		callback.call()
 	)
 	parent.add_child(b)
@@ -252,63 +337,9 @@ func _build_ui() -> void:
 	canvas = Control.new()
 	canvas.size = Vector2(1440, 960)
 	add_child(canvas)
-	_panel(canvas, Rect2(0, 0, 1440, 960), INK, Color.TRANSPARENT, 0)
-	_panel(canvas, Rect2(0, 0, 1440, 88), Color("111729"), EDGE, 0)
-	_label(canvas, "LEISURE SUIT", Rect2(28, 13, 210, 23), 16, PINK)
-	logo_label = _label(canvas, "LARRY", Rect2(26, 29, 210, 48), 38)
-	logo_label.add_theme_font_override("font", display_font)
-	_label(canvas, "LAST CALL IN LOST WAGES", Rect2(274, 20, 500, 29), 21)
-	profile_label = _label(canvas, "Bisexual · dressed to get lucky.", Rect2(274, 49, 480, 22), 15, MUTED)
-	money_label = _label(canvas, "$80", Rect2(840, 29, 94, 34), 23, MINT)
-	score_label = _label(canvas, "0 / 100", Rect2(941, 29, 118, 34), 20, CREAM)
-	_button(canvas, "Save", Rect2(1080, 23, 74, 42), _save).disabled = qa_mode
-	_button(canvas, "Load", Rect2(1162, 23, 74, 42), _load).disabled = qa_mode
-	music_button = _button(canvas, "Music", Rect2(1244, 23, 82, 42), _toggle_music)
-	music_button.disabled = qa_mode
-	settings_button = _button(canvas, "Options", Rect2(730, 23, 100, 42), _settings)
-	_button(canvas, "?", Rect2(1334, 23, 76, 42), _help)
-	_panel(canvas, Rect2(0, 88, 246, 872), Color("111729"), EDGE, 0)
-	_label(canvas, "YOUR EVENING", Rect2(26, 108, 210, 24), 13, MUTED)
-	_button(canvas, "City map", Rect2(20, 145, 206, 45), _map)
-	_button(canvas, "Notebook", Rect2(20, 201, 206, 45), _journal)
-	_button(canvas, "Need a nudge?", Rect2(20, 257, 206, 45), _hint)
-	_panel(canvas, Rect2(20, 325, 206, 230), Color("1c2436"), EDGE)
-	_label(canvas, "THE PLAN", Rect2(35, 337, 170, 23), 12, MINT)
-	objective_scroll = ScrollContainer.new()
-	objective_scroll.position = Vector2(35, 368)
-	objective_scroll.size = Vector2(174, 174)
-	objective_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	canvas.add_child(objective_scroll)
-	objective_text = _label(objective_scroll, "", Rect2(0, 0, 154, 0), 18)
-	objective_text.custom_minimum_size = Vector2(154, 0)
-	objective_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	objective_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label(canvas, "POCKETS", Rect2(26, 575, 170, 26), 13, MUTED)
-	selected_label = _label(canvas, "Select an item to use it.", Rect2(26, 603, 156, 36), 13, MUTED)
-	selected_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	selection_cancel = _button(canvas, "×", Rect2(190, 603, 36, 36), _cancel_selection)
-	selection_cancel.tooltip_text = "Cancel selected item (Escape)"
-	_button(canvas, "Tidy", Rect2(151, 571, 75, 30), _toggle_tidy).tooltip_text = "Show or hide used souvenirs"
-	arrival_label = _label(scene_area if scene_area else canvas, "", Rect2(278, 694, 900, 24), 15, MINT)
-	var scroll := ScrollContainer.new()
-	inventory_scroll = scroll
-	scroll.position = Vector2(20, 649)
-	scroll.size = Vector2(212, 226)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	canvas.add_child(scroll)
-	inventory_box = VBoxContainer.new()
-	inventory_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inventory_box.add_theme_constant_override("separation", 7)
-	scroll.add_child(inventory_box)
-	_button(canvas, "New evening", Rect2(20, 898, 206, 37), _new_game_prompt)
-	room_title = _label(canvas, "Outside Lefty's", Rect2(270, 102, 740, 35), 28)
-	room_subtitle = _label(canvas, "DOWNTOWN  /  LOST WAGES", Rect2(272, 134, 690, 20), 12, MUTED)
-	status = _label(canvas, "NIGHT IS YOUNG", Rect2(1140, 118, 264, 27), 13, MINT)
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	finale_replay_button = _button(canvas, "Replay finale", Rect2(1175, 112, 230, 38), _replay_finale, true)
-	finale_replay_button.visible = false
+	_layout(_panel(canvas,Rect2(0,0,1440,960),INK,Color.TRANSPARENT,0),Rect2(0,0,1120,1030))
 	scene_area = Control.new()
-	scene_area.position = Vector2(270, 166)
+	scene_area.position = Vector2.ZERO
 	scene_area.size = Vector2(1140, 553)
 	scene_area.clip_contents = true
 	canvas.add_child(scene_area)
@@ -319,6 +350,16 @@ func _build_ui() -> void:
 	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	background.gui_input.connect(_background_input)
 	scene_area.add_child(background)
+	marquee = preload("res://scripts/marquee.gd").new()
+	scene_area.add_child(marquee)
+	front_door = Control.new()
+	front_door.position = Vector2(350,244)
+	front_door.size = Vector2(108,142)
+	front_door.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	front_door.mouse_entered.connect(func(): hover_label.text = "Enter Lefty's Bar   →   Stiff drinks, loose excuses.")
+	front_door.mouse_exited.connect(_hotspot_exit)
+	front_door.gui_input.connect(_door_input)
+	scene_area.add_child(front_door)
 	world_effects = WorldEffects.new()
 	world_effects.size = scene_area.size
 	scene_area.add_child(world_effects)
@@ -332,46 +373,112 @@ func _build_ui() -> void:
 	hotspots = Control.new()
 	hotspots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scene_area.add_child(hotspots)
-	_panel(scene_area, Rect2(0, 514, 1140, 39), Color(0.04, 0.055, 0.1, 0.87), Color.TRANSPARENT, 0)
-	arrival_label.reparent(scene_area)
-	arrival_label.position = Vector2(16, 486)
-	hover_label = _label(scene_area, "Click the scenery to walk. Explore with the verbs below.", Rect2(16, 521, 1090, 24), 14, CREAM)
-	_panel(canvas, Rect2(270, 731, 1140, 112), PANEL, EDGE)
-	_panel(canvas, Rect2(271, 746, 3, 80), PINK, Color.TRANSPARENT, 0)
-	speaker = _label(canvas, "THE NARRATOR", Rect2(292, 744, 900, 23), 12, PINK)
+	_fade(scene_area,Rect2(0,0,1140,118),Color("08071df9"),Color("08071d00"),false)
+	_fade(scene_area,Rect2(0,475,1140,78),Color("08071d00"),INK,false)
+	arrival_label = _label(scene_area,"",Rect2(18,486,1060,28),17,MINT)
+	hover_label = _label(scene_area,"",Rect2(18,516,1090,30),17,CREAM)
+	_hotspot_exit()
+	for line in [arrival_label,hover_label]:
+		line.add_theme_constant_override("outline_size",5)
+		line.add_theme_color_override("font_outline_color",INK)
+	room_title = _label(canvas,"",Rect2(26,10,401,51),36)
+	room_title.add_theme_font_override("font",display_font)
+	room_subtitle = _label(canvas,"",Rect2(28,62,500,24),15,MINT)
+	money_label = _label(canvas,"",Rect2(443,19,100,44),27,MINT)
+	score_label = _label(canvas,"",Rect2(548,19,130,44),24)
+	_layout(money_label,Rect2(389,15,79,42))
+	_layout(score_label,Rect2(473,15,117,42))
+	status = _label(canvas,"",Rect2(444,61,250,25),14,PINK)
+	finale_replay_button = _button(canvas,"Replay finale",Rect2(659,20,156,48),_replay_finale,true)
+	_layout(finale_replay_button,Rect2(588,13,153,48))
+	finale_replay_button.visible = false
+	var map_button := _button(canvas,"City map",Rect2(835,20,143,48),_map,true)
+	var notes := _button(canvas,"Notebook",Rect2(990,20,131,48),_journal)
+	pockets_button = _button(canvas,"Pockets",Rect2(1133,20,154,48),func(): _set_pockets(not pockets_open))
+	settings_button = _button(canvas,"Options",Rect2(1299,20,116,48),_settings)
+	_layout(map_button,Rect2(750,13,126,48))
+	_layout(notes,Rect2(767,761,152,53))
+	_layout(pockets_button,Rect2(885,13,123,48))
+	_layout(settings_button,Rect2(1016,13,100,48))
+	_layout(_panel(canvas,Rect2(22,702,1396,121),PANEL,EDGE,17),Rect2(22,553,1076,193))
+	_layout(_panel(canvas,Rect2(23,722,5,81),PINK),Rect2(23,571,5,155))
+	speaker = _label(canvas,"",Rect2(48,710,980,24),16,PINK)
+	_layout(speaker,Rect2(48,569,960,30))
 	dialogue = RichTextLabel.new()
-	dialogue.position = Vector2(292, 771)
-	dialogue.size = Vector2(1094, 62)
-	dialogue.add_theme_font_override("normal_font", font)
-	dialogue.add_theme_font_size_override("normal_font_size", 20)
-	dialogue.add_theme_color_override("default_color", CREAM)
-	dialogue.scroll_active = true
+	dialogue.position = Vector2(48,735)
+	dialogue.size = Vector2(1346,84)
+	dialogue.add_theme_font_override("normal_font",font)
+	dialogue.add_theme_constant_override("line_separation", 0)
+	dialogue.add_theme_color_override("default_color",CREAM)
 	canvas.add_child(dialogue)
-	var labels := ["1  Look", "2  Talk", "3  Take", "4  Use"]
-	var actions := ["look", "talk", "take", "use"]
+	_layout(dialogue,Rect2(48,610,1019,126))
+	var labels := ["1  Look","2  Talk","3  Take","4  Use"]
+	var actions := ["look","talk","take","use"]
 	for i in range(4):
 		var action: String = actions[i]
-		verbs[action] = _button(canvas, labels[i], Rect2(270 + i * 130, 860, 120, 45), _set_verb.bind(action))
-	_button(canvas, "H", Rect2(793, 860, 50, 45), _toggle_hotspots).tooltip_text = "Show or hide hotspot labels (H)"
+		verbs[action] = _button(canvas,labels[i],Rect2(24+i*133,835,123,49),_set_verb.bind(action))
+		_layout(verbs[action],Rect2(24+i*137,761,127,53))
+	var toggle := _button(canvas,"H",Rect2(556,835,53,49),_toggle_hotspots)
+	toggle.tooltip_text = "Show or hide hotspot labels (H)"
+	_layout(toggle,Rect2(575,761,56,53))
+	var nudge := _button(canvas,"Need a nudge?",Rect2(620,835,176,49),_hint)
+	_layout(nudge,Rect2(932,761,167,53))
 	parser = LineEdit.new()
-	parser.position = Vector2(855, 860)
-	parser.size = Vector2(555, 45)
-	parser.placeholder_text = "Or type a command…  e.g. look taxi"
-	parser.add_theme_font_override("font", font)
-	parser.add_theme_font_size_override("font_size", 16)
-	parser.add_theme_color_override("font_color", CREAM)
-	parser.add_theme_color_override("font_placeholder_color", MUTED)
-	parser.add_theme_stylebox_override("normal", _style(PANEL, EDGE))
-	parser.add_theme_stylebox_override("focus", _style(PANEL, MINT))
+	parser.position = Vector2(812,835)
+	parser.size = Vector2(606,49)
+	parser.placeholder_text = "Type a command…   e.g. look taxi"
+	parser.add_theme_font_override("font",font)
+	parser.add_theme_font_size_override("font_size",18)
+	parser.add_theme_color_override("font_color",CREAM)
+	parser.add_theme_color_override("font_placeholder_color",MUTED)
+	parser.add_theme_stylebox_override("normal",_style(PANEL,EDGE))
+	parser.add_theme_stylebox_override("focus",_style(PANEL,MINT))
 	parser.text_submitted.connect(_command)
 	canvas.add_child(parser)
+	_layout(parser,Rect2(24,832,1073,58))
 	exit_box = HFlowContainer.new()
-	exit_box.position = Vector2(270, 919)
-	exit_box.size = Vector2(1140, 32)
-	exit_box.add_theme_constant_override("separation", 8)
+	exit_box.position = Vector2(24,898)
+	exit_box.size = Vector2(1390,51)
+	exit_box.add_theme_constant_override("separation",10)
 	canvas.add_child(exit_box)
-	for child in canvas.get_children():
-		if child is Control: base_rects[child] = child.get_rect()
+	_layout(exit_box,Rect2(24,910,1072,111))
+	# Keep the plan and the full item list on one opening drawer.
+	pocket_drawer = _panel(canvas,Rect2(20,125,300,534),INK,EDGE,16)
+	pocket_drawer.mouse_filter = MOUSE_FILTER_STOP
+	_layout(pocket_drawer,Rect2(20,125,300,534))
+	_label(pocket_drawer,"THE PLAN",Rect2(20,15,245,29),17,MINT)
+	_button(pocket_drawer,"×",Rect2(228,9,54,42),_set_pockets.bind(false))
+	objective_scroll = ScrollContainer.new()
+	objective_scroll.position = Vector2(20,57)
+	objective_scroll.size = Vector2(261,128)
+	objective_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pocket_drawer.add_child(objective_scroll)
+	objective_text = _label(objective_scroll,"",Rect2(0,0,225,0),18)
+	objective_text.custom_minimum_size = Vector2(225,0)
+	objective_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	objective_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label(pocket_drawer,"POCKETS",Rect2(20,202,130,36),18,PINK)
+	var tidy := _button(pocket_drawer,"Tidy",Rect2(202,201,80,39),_toggle_tidy)
+	tidy.tooltip_text = "Show or hide used souvenirs"
+	selected_label = _label(pocket_drawer,"",Rect2(20,243,211,45),16,MUTED)
+	selected_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	selection_cancel = _button(pocket_drawer,"×",Rect2(231,245,48,40),_cancel_selection)
+	selection_cancel.tooltip_text = "Cancel selected item (Escape)"
+	inventory_scroll = ScrollContainer.new()
+	inventory_scroll.position = Vector2(18,295)
+	inventory_scroll.size = Vector2(265,222)
+	inventory_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pocket_drawer.add_child(inventory_scroll)
+	inventory_box = VBoxContainer.new()
+	inventory_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inventory_box.add_theme_constant_override("separation",7)
+	inventory_scroll.add_child(inventory_box)
+	pocket_drawer.visible = false
+	# Extra actions live in Options. Preserve the original button callbacks.
+	logo_label = _label(pocket_drawer,"",Rect2(121,15,104,28),16,MUTED)
+	music_button = _button(canvas,"Music",Rect2(702,20,119,48),_toggle_music)
+	music_button.tooltip_text = "Toggle lounge music"
+	_layout(music_button,Rect2(640,761,116,53))
 	_set_verb("look")
 
 func _clear(node: Node) -> void:
@@ -386,7 +493,6 @@ func _render() -> void:
 		_present_encounter(encounter)
 		return
 	logo_label.text = game.player_name().to_upper()
-	profile_label.text = str(game.profile.orientation).capitalize() + " · dressed to get lucky."
 	larry.role = str(game.profile.character)
 	larry.gender = game.player_gender()
 	larry.queue_redraw()
@@ -397,9 +503,15 @@ func _render() -> void:
 	objective_text.text = game.objective()
 	score_label.text = "%d / 100" % game.score
 	money_label.text = "$%d" % game.cash
-	status.text = "A NIGHT TO REMEMBER" if game.completed else "NO BAD DECISIONS. YET."
+	status.text = "NO BAD DECISIONS. YET."
+	if game.turns > 2: status.text = "THE NIGHT IS YOUNG."
+	if game.score >= 28: status.text = "DRESSED FOR TROUBLE."
+	if game.score >= 60: status.text = "COLLAR AT FULL MAST."
+	if game.score >= 88: status.text = "LAST CALL FOR LOVE."
+	if game.completed: status.text = "A NIGHT TO REMEMBER"
 	finale_replay_button.visible = game.completed and game.flags.get("encounter_eve", false)
 	status.visible = not finale_replay_button.visible and canvas.size.x >= 1440
+	music_button.visible = canvas.size.x < 1440 or not finale_replay_button.visible
 	var art_path: String = WorldEffects.background_path_for(game.room, game.flags)
 	if art_path != current_background_path and ResourceLoader.exists(art_path):
 		background.texture = load(art_path)
@@ -415,7 +527,11 @@ func _render() -> void:
 		background.modulate = Color.WHITE if reduced_motion else Color(0.6, 0.6, 0.7)
 		if not reduced_motion: create_tween().tween_property(background, "modulate", Color.WHITE, 0.4)
 		_cue("transition")
-		larry.position = Vector2(490, 493)
+		_set_pockets(false)
+		larry.facing_left = game.room == "bar"
+		larry.position = Vector2(824 if game.room == "bar" else 490, 493)
+	front_door.visible = game.room == "street"
+	marquee.show_room(game.room, reduced_motion)
 	world_effects.set_reduced_motion(reduced_motion)
 	larry.set_reduced_motion(reduced_motion)
 	world_effects.sync_state(game.room, game.flags, _visual_profile())
@@ -433,8 +549,8 @@ func _render() -> void:
 	_label(exit_box, "GO TO", Rect2(0, 0, 55, 30), 12, MUTED).custom_minimum_size = Vector2(55, 30)
 	for e in room.get("exits", []):
 		var id: String = e.id
-		var b := _button(exit_box, str(e.label) + "  →", Rect2(0, 0, 130, 30), _travel.bind(id))
-		b.add_theme_font_size_override("font_size", 13)
+		var b := _button(exit_box, str(e.label) + "  →", Rect2(0, 0, 155, 42), _travel.bind(id))
+		b.add_theme_font_size_override("font_size", 16)
 	_clear(inventory_box)
 	if not game.inventory.has(selected_item):
 		selected_item = ""
@@ -461,10 +577,17 @@ func _render() -> void:
 	for id in game.inventory:
 		if not inventory_snapshot.has(id): arrived.append(id)
 	inventory_snapshot = game.inventory.duplicate()
+	pockets_button.text = "Pockets  %d" % game.inventory.size()
+	if selected_item != "":
+		hover_label.text = selected_label.text
+	elif hover_label.text.begins_with("Use "):
+		_hotspot_exit()
+
 	if not arrived.is_empty():
 		arrival_label.text = "POCKETED · " + ", ".join(arrived.map(func(id): return game.items[id].name))
 		_cue("pickup")
-		_scroll_to_item.call_deferred(str(arrived.back()))
+		pending_item_scroll = str(arrived.back())
+		if pockets_open: _scroll_to_item(pending_item_scroll)
 	_refresh_companion()
 	if game.completed and not ending_shown:
 		ending_shown = true
@@ -492,6 +615,9 @@ func _build_hotspot(h: Dictionary) -> void:
 		npc.position = point + Vector2(0, 76)
 		npc.scale = Vector2.ONE * float(h.get("scale", 0.85))
 		npc.set_meta("hotspot_id", str(h.id))
+		if h.id == "bartender":
+			npc.counter_backdrop = background.texture
+			npc.stage_size = scene_area.size
 		if fresh:
 			actors.add_child(npc)
 			# The art is drawn above a zero-size feet anchor. Give its visible body
@@ -500,6 +626,7 @@ func _build_hotspot(h: Dictionary) -> void:
 			body.name = "BodyHitTarget"
 			body.position = Vector2(-50, -186) if npc.role.begins_with("bar_") else Vector2(-38, -158)
 			body.size = Vector2(100, 192) if npc.role.begins_with("bar_") else Vector2(76, 164)
+			if h.id == "bartender": body.size.y = 103
 			body.mouse_filter = Control.MOUSE_FILTER_STOP
 			body.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			npc.add_child(body)
@@ -510,7 +637,7 @@ func _build_hotspot(h: Dictionary) -> void:
 		npc.set_reduced_motion(reduced_motion)
 		npc.sync_reaction(game.flags)
 	var label_text := str(h.get("label", h.id))
-	var prefix := ">  " if h.get("kind") == "exit" else "·  "
+	var prefix := ">  " if h.get("kind") == "exit" else ""
 	var width := clampf(ceilf(font.get_string_size(prefix + label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 36, 80, 260)
 	width = width if show_hotspots else 32.0
 	var b := _button(hotspots, prefix + label_text if show_hotspots else "+", Rect2(Vector2.ZERO, Vector2(width, 34)), _hotspot_click.bind(h))
@@ -524,8 +651,18 @@ func _build_hotspot(h: Dictionary) -> void:
 	b.add_theme_font_size_override("font_size", 14)
 	b.clip_text = true
 	b.size = Vector2(width, 34)
-	b.add_theme_stylebox_override("normal", _style(Color(0.04, 0.07, 0.13, 0.87), Color(0.44, 0.88, 0.8, 0.55), 6))
-	b.add_theme_stylebox_override("hover", _style(Color("172e3c"), MINT, 6))
+	var tint := PINK if h.get("kind") == "person" else MINT
+	var backgrounds := {"normal": Color("0b0924e5"), "hover": Color("2a1c3b"), "focus": Color.TRANSPARENT, "pressed": tint}
+	for state in backgrounds:
+		var style := _style(backgrounds[state], tint if state != "normal" else Color(tint, 0.65), 17)
+		if state == "focus": style.set_border_width_all(3)
+		if not show_hotspots:
+			style.content_margin_left = 3
+			style.content_margin_right = 3
+		style.content_margin_top = 4
+		style.content_margin_bottom = 4
+		b.add_theme_stylebox_override(state,style)
+	b.add_theme_color_override("font_hover_color",tint)
 	b.mouse_entered.connect(_hotspot_enter.bind(str(h.id)))
 	b.focus_entered.connect(_hotspot_enter.bind(str(h.id)))
 	b.mouse_exited.connect(_hotspot_exit)
@@ -546,7 +683,10 @@ func _hotspot_enter(id: String) -> void:
 	if is_instance_valid(npc): npc.hover_react()
 
 func _hotspot_exit() -> void:
-	hover_label.text = "Click the scenery to walk. Right-click an object to look at it."
+	if not selected_item.is_empty() and game.inventory.has(selected_item):
+		hover_label.text = "Use %s on…      Esc  Cancel" % game.items[selected_item].name
+		return
+	hover_label.text = "WASD  Move      E  Interact      ← →  Target      ↑ ↓  Exit      I  Pockets      M  Map      ·      Click to walk"
 
 func _npc_body_input(event: InputEvent, id: String) -> void:
 	if is_cinematic() or is_instance_valid(modal) or setup_open or resume_pending: return
@@ -567,14 +707,14 @@ func _queue_hotspot_layout() -> void:
 func _layout_hotspots() -> void:
 	hotspot_layout_queued = false
 	if not is_instance_valid(hotspots) or not is_instance_valid(actors): return
-	var obstacles: Array[Rect2] = []
+	var obstacles: Array[Rect2] = [Rect2(larry.position - Vector2(45,166), Vector2(90,73))]
 	var subjects: Dictionary = {}
 	for actor in actors.get_children():
 		var bounds: Rect2 = actor.get_transform() * actor.label_obstacle()
 		obstacles.append(bounds)
 		subjects[str(actor.get_meta("hotspot_id", ""))] = bounds
 	var occupied: Array[Rect2] = []
-	var area := Rect2(Vector2(8, 8), scene_area.size - Vector2(16, 62))
+	var area := Rect2(Vector2(8, 88), scene_area.size - Vector2(16, 142))
 	# Reserve character names first, independent of hotspot declaration order.
 	for people_first in [true, false]:
 		for button in hotspots.get_children():
@@ -604,7 +744,7 @@ func _inventory_input(event: InputEvent, id: String) -> void:
 		_autosave()
 
 func _hotspot_click(h: Dictionary) -> void:
-	if is_cinematic(): return
+	if is_cinematic() or age_pending or h.is_empty(): return
 	arrival_label.text = ""
 	if h.id == "taxi" and verb == "use" and selected_item.is_empty():
 		_say("THE DRIVER", game.interact("taxi", "use"))
@@ -615,7 +755,16 @@ func _hotspot_click(h: Dictionary) -> void:
 	if h.id in ["slots", "blackjack"] and verb == "use" and selected_item.is_empty():
 		_open_casino(str(h.id))
 		return
-	_move_larry(Vector2(clampf(float(h.get("approach_x", h.get("x", 0.5))) * 1140, 80, 1040), 492))
+	var subject_x := float(h.get("x", 0.5)) * 1140
+	var approach_x := float(h.get("approach_x", h.get("x", 0.5))) * 1140
+	if h.get("kind") == "person" and not h.has("approach_x"):
+		# Leave the other character's face clear and turn to address them.
+		approach_x += 80 if subject_x < 570 else -80
+	_move_larry(Vector2(clampf(approach_x, 60, 1080), 492))
+	if h.get("kind") == "person":
+		if not reduced_motion and walk_tween and walk_tween.is_valid():
+			walk_tween.tween_callback(func(): larry.facing_left = subject_x < larry.position.x)
+		else: larry.facing_left = subject_x < larry.position.x
 	if h.get("kind") == "exit":
 		_travel(str(h.id))
 		return
@@ -645,23 +794,31 @@ func _hotspot_click(h: Dictionary) -> void:
 	if selected_item.is_empty() and (verb == "talk" or (verb == "use" and (h.id == "phone" or GameState.BarRegulars.IDS.has(h.id) or GameState.PartyHosts.IDS.has(h.id)))):
 		_conversation(str(h.id))
 
+func _door_input(event: InputEvent) -> void:
+	if is_cinematic() or is_instance_valid(modal) or game.room != "street": return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_travel("bar")
+
 func _background_input(event: InputEvent) -> void:
 	if is_cinematic(): return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_move_larry(Vector2(clampf(event.position.x, 50, 1090), clampf(event.position.y, 420, 505)))
 
 func _move_larry(destination: Vector2) -> void:
+	_set_pockets(false)
+	larry.facing_left = destination.x < larry.position.x
 	larry.stop_dance()
 	if walk_tween and walk_tween.is_valid():
 		walk_tween.kill()
 	if reduced_motion:
 		larry.position = destination
 		larry.walking = false
+		_queue_hotspot_layout()
 		return
 	larry.walking = true
 	walk_tween = create_tween()
 	walk_tween.tween_property(larry, "position", destination, larry.position.distance_to(destination) / 320.0)
-	walk_tween.tween_callback(func(): larry.walking = false)
+	walk_tween.tween_callback(func(): larry.walking = false; _queue_hotspot_layout())
 
 func _play_dance() -> void:
 	if walk_tween and walk_tween.is_valid():
@@ -771,6 +928,7 @@ func _present_travel(origin: String, result: String, who: String = "THE NARRATOR
 	travel_speaker = who
 	var destination: String = game.room
 	var route_key := origin + ">" + destination
+	if TravelCutscene.mode_for(origin, destination) == "taxi": route_key = "taxi"
 	var variant := int(travel_variants.get(route_key, 0))
 	travel_variants[route_key] = variant + 1
 	modal = Control.new()
@@ -807,6 +965,7 @@ func _finish_travel() -> void:
 	_render()
 
 func _command(text: String) -> void:
+	if age_pending: return
 	if is_cinematic() or setup_open or resume_pending: return
 	if text.strip_edges().is_empty():
 		return
@@ -899,6 +1058,8 @@ func _load() -> void:
 	var restored: String = game.load_game()
 	_say("PREVIOUSLY, ON " + game.player_name().to_upper() + "…", restored)
 	current_render_room = ""
+	inventory_snapshot = game.inventory.duplicate()
+	pending_item_scroll = ""
 	ending_shown = game.completed
 	_render()
 
@@ -930,10 +1091,15 @@ func _toggle_hotspots() -> void:
 	show_hotspots = not show_hotspots
 	_render()
 
+func _silent_capture() -> bool:
+	# Automated captures can exit before even the first audio mix finishes.
+	var args := OS.get_cmdline_user_args()
+	return "--capture-all" in args or "--smoke-ui" in args
+
 func _start_music() -> void:
 	music = AudioStreamPlayer.new()
 	add_child(music)
-	if qa_mode or DisplayServer.get_name() == "headless":
+	if qa_mode or DisplayServer.get_name() == "headless" or _silent_capture():
 		_apply_music_preferences()
 		return
 	if ResourceLoader.exists("res://assets/audio/last_call.wav"):
@@ -952,15 +1118,16 @@ func _toggle_music() -> void:
 	_save_preferences()
 
 func _modal_base(title: String, subtitle: String, height: float = 660) -> Control:
+	_set_pockets(false)
 	_close_modal()
 	modal = Control.new()
 	modal.size = canvas.size
 	canvas.add_child(modal)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.025, 0.055, 0.86)
+	dim.color = Color(0.02, 0.015, 0.08, 0.76)
 	dim.size = modal.size
 	modal.add_child(dim)
-	var p := _panel(modal, Rect2((canvas.size.x - 800) / 2, (canvas.size.y - height) / 2, 800, height), Color("151e31"), EDGE, 16)
+	var p := _panel(modal, Rect2((canvas.size.x - 800) / 2, (canvas.size.y - height) / 2, 800, height), Color("18132d"), Color("594668"), 22)
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	_label(p, title, Rect2(34, 25, 630, 54), 31)
 	_label(p, subtitle, Rect2(34, 86, 725, 34), 16, MUTED)
@@ -972,7 +1139,7 @@ func _close_modal() -> void:
 	if is_cinematic():
 		_skip_cinematic()
 		return
-	if resume_pending: return
+	if age_pending or resume_pending: return
 	if setup_open and not setup_can_cancel: return
 	var return_to_resume := setup_open and setup_return_to_resume
 	setup_open = false
@@ -1037,18 +1204,17 @@ func remove_child_if_needed(node: Node) -> void:
 
 func _map() -> void:
 	if is_cinematic(): return
-	var p := _modal_base("A small town. Big mistakes.", "Choose a destination. Locked rooms open as you solve their puzzles.", 742)
-	var ids := ["street", "bar", "bathroom", "backroom", "alley", "shop", "casino", "disco", "hotel", "balcony", "garden", "penthouse", "rooftop"]
-	for i in range(ids.size()):
-		var id: String = ids[i]
-		if not game.rooms.has(id):
-			continue
-		var data: Dictionary = game.get_room(id)
-		var unlocked: bool = game.is_unlocked(id)
-		var b := _button(p, ("" if id == game.room else ">  " if unlocked else "+  ") + str(data.name), Rect2(34 + (i % 3) * 246, 142 + floori(i / 3.0) * 90, 231, 72), _map_travel.bind(id), id == game.room)
-		b.add_theme_font_size_override("font_size", 16)
-		b.disabled = not unlocked
-	_label(p, "The taxi fare is on the house. Your dignity travels separately.", Rect2(34, 642, 728, 42), 16, MUTED)
+	var p := _modal_base("Lost Wages   /   City map","Taxi rides are free. Your dignity travels separately.",830)
+	p.size.x = 1090
+	p.position.x = (canvas.size.x - p.size.x) * 0.5
+	p.get_child(2).position.x = 1006
+	var city := preload("res://scripts/neon_city.gd").new()
+	city.position = Vector2(24,125)
+	city.scale = Vector2.ONE * 0.93
+	p.add_child(city)
+	city.setup(self)
+	city.destinations[game.room].grab_focus()
+	_refresh_companion()
 
 func _map_travel(destination: String) -> void:
 	if is_cinematic(): return
@@ -1102,7 +1268,7 @@ func _help() -> void:
 	scroll.size = Vector2(732, 436)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	p.add_child(scroll)
-	var body := _label(scroll, "LOOK at things. TALK to people. TAKE useful objects.\nUSE an item by selecting it in your pockets, then clicking its target.\n\nConversations offer topics. Choices can open alternate routes.\nNeed a nudge? starts with a clue; exact solutions require another request.\nOptions include reduced motion, separate sound levels and a transcript.\n\nClick an exit or use the City map to travel. Click the scenery to walk.\nRight-click any object to inspect it. Your notebook keeps the clues.\n\nKeyboard: 1–4 verbs · M map · J notebook · H hotspots · O options · T transcript\nF5 save · F9 load · Enter type a command · Escape close / deselect\n\nTry: look sink, take ring, talk lefty, use whiskey on patron.\nSave writes your manual slot; Load restores it. Progress also autosaves.\n\nA loving, unofficial reimagining of Softporn Adventure and Larry 1.\nOriginal art, dialogue and music. All characters are adults; romance\nstays suggestive and consensual. Polyester remains inexcusable.", Rect2(0, 0, 697, 0), 20)
+	var body := _label(scroll, "LOOK at things. TALK to people. TAKE useful objects.\nUSE an item by selecting it in your pockets, then clicking its target.\n\nConversations offer topics. Choices can open alternate routes.\nNeed a nudge? starts with a clue; exact solutions require another request.\nOptions include reduced motion, separate sound levels and a transcript.\n\nClick an exit or use the City map to travel. Click the scenery to walk.\nRight-click any object to inspect it. Your notebook keeps the clues.\n\nWASD / left stick moves. E / A interacts. Left and right select targets. Up and down select exits. Q and R / bumpers cycle verbs. I / X opens pockets. M / Y opens the 3D map. Escape / B returns. The right stick scrolls. Options includes Save, Load and New evening.\n\nKeyboard: 1–4 verbs · M map · J notebook · H hotspots · O options · T transcript\nF5 save · F9 load · Enter type a command · Escape close / deselect\n\nTry: look sink, take ring, talk lefty, use whiskey on patron.\nSave writes your manual slot; Load restores it. Progress also autosaves.\n\nA loving, unofficial reimagining of Softporn Adventure and Larry 1.\nOriginal art, dialogue and music. All characters are adults; romance\nstays suggestive and consensual. Polyester remains inexcusable.", Rect2(0, 0, 697, 0), 20)
 	body.custom_minimum_size = Vector2(697, 0)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1117,17 +1283,14 @@ func _restore_autosave() -> void:
 	_close_modal()
 	_say("PICKING UP THE PIECES", game.load_game("user://autosave.json"))
 	current_render_room = ""
+	inventory_snapshot = game.inventory.duplicate()
+	pending_item_scroll = ""
 	ending_shown = game.completed
 	_render()
 
 func _resume_prompt() -> void:
 	resume_pending = false
-	var p := _modal_base("Your evening is still here.", "An autosaved game is ready. Continue it or start a fresh night.", 320)
-	resume_pending = true
-	for child in p.get_children():
-		if child is Button and child.text == "×": child.visible = false
-	_button(p, "Continue evening", Rect2(34, 170, 349, 62), _restore_autosave, true)
-	_button(p, "Start a new evening", Rect2(401, 170, 365, 62), _character_setup.bind(true, false, true))
+	_title_screen(false)
 
 func _new_game_prompt() -> void:
 	if is_cinematic(): return
@@ -1143,7 +1306,14 @@ func _character_setup(can_cancel: bool = true, keep_draft: bool = false, return_
 		draft_character = "larry"
 		draft_orientation = "bisexual"
 	setup_open = false
-	var p := _modal_base("Dress for trouble.", "ADULTS ONLY · ONE NIGHT · ONE GLORIOUSLY BAD IDEA", 820)
+	var p := _modal_base("Dress for trouble.", "LOST WAGES    /    ONE NIGHT    /    ONE GLORIOUSLY BAD IDEA", 820)
+	var drive := TextureRect.new()
+	drive.texture = load("res://assets/night_drive.png")
+	drive.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	drive.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	drive.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	drive.modulate = Color(0.72,0.64,0.84)
+	modal.get_child(0).add_child(drive)
 	setup_open = true
 	setup_can_cancel = can_cancel
 	setup_return_to_resume = resume_on_cancel
@@ -1155,17 +1325,25 @@ func _character_setup(can_cancel: bool = true, keep_draft: bool = false, return_
 	for i in range(2):
 		var character: String = ["larry", "lisa"][i]
 		var x := 34.0 + i * 374.0
-		_panel(p, Rect2(x, 224, 358, 214), PANEL, MINT if draft_character == character else EDGE)
+		var portrait := _panel(p, Rect2(x, 224, 358, 214), Color("1d2541") if i == 0 else Color("351a3b"), MINT if draft_character == character else EDGE, 17)
+		portrait.clip_contents = true
 		var preview := Actor.new()
 		preview.role = character
 		preview.gender = "male" if character == "larry" else "female"
-		preview.position = Vector2(x + 62, 354)
-		preview.scale = Vector2.ONE * 0.9
-		p.add_child(preview)
-		var bio := "Larry\nHe / him\nCollar first. Brain later." if character == "larry" else "Lisa · Melisa\nShe / her\nSame suit. Bigger plans."
-		var description := _label(p, bio, Rect2(x + 115, 244, 225, 116), 19)
+		preview.position = Vector2(66, 211)
+		preview.scale = Vector2.ONE * 1.23
+		portrait.add_child(preview)
+		_label(p, "Larry" if i == 0 else "Lisa · Melisa", Rect2(x+140,242,204,46), 30, MINT if i == 0 else PINK)
+		var bio := "He / him\nCollar first. Brain later." if i == 0 else "She / her\nSame suit. Bigger plans."
+		var description := _label(p, bio, Rect2(x + 140, 284, 202, 88), 18)
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_button(p, ("✓ " if draft_character == character else "") + "Play as " + character.capitalize(), Rect2(x + 16, 375, 326, 47), _select_character.bind(character), draft_character == character)
+		var pick := _button(p, ("✓ " if draft_character == character else "") + "Play as " + character.capitalize(), Rect2(x + 135, 371, 205, 48), _select_character.bind(character), draft_character == character)
+		portrait.mouse_filter = Control.MOUSE_FILTER_STOP
+		portrait.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		portrait.gui_input.connect(func(event: InputEvent):
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				pick.pressed.emit()
+		)
 	_label(p, "WHO TURNS YOUR HEAD?", Rect2(34, 458, 732, 28), 15, PINK)
 	var orientations := ["heterosexual", "homosexual", "bisexual"]
 	for i in range(3):
@@ -1199,6 +1377,7 @@ func _new_game() -> void:
 	transcript.clear()
 	travel_variants.clear()
 	inventory_snapshot.clear()
+	pending_item_scroll = ""
 	arrival_label.text = ""
 	hint_stage = 0
 	selected_item = ""
@@ -1354,7 +1533,9 @@ func _scroll_to_item(id: String) -> void:
 	if not is_inside_tree(): return
 	for child in inventory_box.get_children():
 		if child.get_meta("inventory_id", "") == id:
+			if not pockets_open or id != pending_item_scroll: return
 			inventory_scroll.ensure_control_visible(child)
+			pending_item_scroll = ""
 			return
 
 func _conversation(target: String) -> void:
@@ -1394,6 +1575,7 @@ func _conversation(target: String) -> void:
 		portrait.name = "ConversationActor"
 		portrait.is_larry = false
 		portrait.role = npc.role
+		portrait.set_meta("hotspot_id", target)
 		portrait.gender = npc.gender
 		portrait.skin = npc.skin
 		portrait.suit = npc.suit
@@ -1453,8 +1635,12 @@ func _settings() -> void:
 	_button(p, "Effects: " + ("ON" if effects_on else "OFF"), Rect2(34, 282, 250, 50), _toggle_effects)
 	_settings_slider(p, "Effects volume", Vector2(320, 299), effects_volume, _effects_level)
 	_button(p, "Read conversation transcript", Rect2(34, 371, 732, 55), _transcript)
-	var body := _label(p, "Keyboard: Tab moves focus; Enter activates a button. Escape closes a panel. In the browser, Text & keyboard controls opens a readable version of the current scene and the same actions.", Rect2(34, 454, 732, 125), 20, MUTED)
+	var body := _label(p, "Keyboard: Tab moves focus. Enter selects. Esc closes a panel. Open Text & keyboard controls in your browser for readable text and the same actions.", Rect2(34, 447, 732, 112), 20, MUTED)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_button(p,"Save",Rect2(34,573,134,48),func(): _close_modal(); _save()).disabled = qa_mode
+	_button(p,"Load",Rect2(184,573,134,48),func(): _close_modal(); _load()).disabled = qa_mode
+	_button(p,"Help",Rect2(334,573,134,48),_help)
+	_button(p,"New evening",Rect2(484,573,282,48),_new_game_prompt).disabled = qa_mode
 	_refresh_companion()
 
 func _settings_slider(parent: Node, title: String, pos: Vector2, value: float, changed: Callable) -> void:
@@ -1472,6 +1658,7 @@ func _settings_slider(parent: Node, title: String, pos: Vector2, value: float, c
 func _toggle_motion() -> void:
 	if is_cinematic(): return
 	reduced_motion = not reduced_motion
+	marquee.show_room(game.room, reduced_motion)
 	if walk_tween and walk_tween.is_valid(): walk_tween.kill()
 	larry.walking = false
 	larry.stop_dance()
@@ -1481,7 +1668,7 @@ func _toggle_motion() -> void:
 
 func _toggle_effects() -> void:
 	effects_on = not effects_on
-	sound_effects.set_enabled(effects_on and not qa_mode and DisplayServer.get_name() != "headless")
+	sound_effects.set_enabled(effects_on and not qa_mode and DisplayServer.get_name() != "headless" and not _silent_capture())
 	_save_preferences()
 	_settings()
 
@@ -1498,7 +1685,10 @@ func _effects_level(value: float) -> void:
 func _load_preferences() -> void:
 	if qa_mode or DisplayServer.get_name() == "headless": return
 	var config := ConfigFile.new()
+	if OS.has_feature("web"):
+		notice_seen = JavaScriptBridge.eval("(() => { try { return window.localStorage.getItem('last-call.notice') || '' } catch (_) { return '' } })()", true) == "1"
 	if config.load("user://preferences.cfg") != OK: return
+	notice_seen = notice_seen or bool(config.get_value("play", "notice_seen", false))
 	reduced_motion = bool(config.get_value("play", "reduced_motion", false))
 	music_on = bool(config.get_value("audio", "music_on", true))
 	effects_on = bool(config.get_value("audio", "effects_on", true))
@@ -1508,6 +1698,7 @@ func _load_preferences() -> void:
 func _save_preferences() -> void:
 	if qa_mode or DisplayServer.get_name() == "headless": return
 	var config := ConfigFile.new()
+	config.set_value("play", "notice_seen", notice_seen)
 	config.set_value("play", "reduced_motion", reduced_motion)
 	config.set_value("audio", "music_on", music_on)
 	config.set_value("audio", "effects_on", effects_on)

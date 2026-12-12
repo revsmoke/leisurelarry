@@ -1,10 +1,10 @@
 # Leisure Suit Larry: Last Call in Lost Wages
 
-A complete, compact **Godot 4.7.2** point-and-click comedy adventure: thirteen illustrated rooms, alternate puzzle routes, a staged cabaret, optional flings, and an Eve-or-Adam finale. An unofficial modern reimagining of *Softporn Adventure* and *Leisure Suit Larry 1*, with newly created art, dialogue, pixel characters and lounge music.
+A Godot 4.7.2 comedy adventure for adults. Explore thirteen illustrated rooms, solve puzzles with alternate routes, stage a cabaret and meet Eve or Adam on the roof. It's an unofficial reimagining of *Softporn Adventure* and *Leisure Suit Larry 1*, with original dialogue, scenery, articulated cartoon characters and lounge music.
 
-![The Neon Strip in the original release](docs/audits/browser-evidence/03-1.jpg)
+![Opening scene on the Neon Strip](docs/neon-strip.png)
 
-*Original-release screenshot. See the [upgrade validation report](docs/audits/gameplay-upgrade-validation.md) for the revised interface and current gameplay evidence.*
+**18+** The first launch shows one advisory about sexual humor, suggestive scenes and simulated gambling. Dismissal is stored per browser site or native user profile. Clearing that storage or switching devices brings the notice back. There is no account or identity check.
 
 ## Play
 
@@ -26,6 +26,22 @@ Three more optional hosts offer playable party-game detours: an off-duty cabbie 
 Profile, encounter history and the bar evening travel with your save. Version 2 saves keep their identity and progress and gain a stable bar evening. Version 1 saves default to bisexual Larry and reopen the revised rooftop invitation without losing points.
 
 ## Controls
+
+You can walk up to a character and use a contextual action or pick a verb explicitly. The action line under the scene shows what will happen. **Pockets** holds both your items and your current plan. **Options** includes Save, Load, New evening and Help.
+
+| Action | Keyboard | Controller |
+|---|---|---|
+| Walk | W A S D | Left stick |
+| Select target or exit | Left/right or up/down | D-pad |
+| Interact or confirm | E | A |
+| Cycle verbs | Q / R | Left / right shoulder |
+| Pockets | I | X |
+| City map | M | Y |
+| Notebook / Options | J / O | Back / Start |
+| Cancel or skip | Escape | B |
+| Scroll dialogue | Mouse wheel | Right stick |
+
+Drag the 3D city map to orbit and scroll to zoom. Select a landmark or a destination in the list to travel. The map obeys the same route and puzzle rules as the room exits.
 
 Click a scene target after choosing **Look, Talk, Take, or Use**. Select an inventory item, then click a target to use it. Selecting or right-clicking a pocket item also examines it; double-clicking uses it on itself. Click the scenery to move your character. **Take** collects loose objects; **Use** operates machines and activities. Talking to people opens labeled conversation topics. To buy whiskey, talk to Lefty and choose the explicit **Buy a whiskey miniature · $10** offer, or type `buy whiskey`. **Use** on Lefty opens the same offer. The action line shows your selected item; **×** or Escape cancels it. New items receive a pocket-arrival cue; **Tidy** tucks away used souvenirs without deleting them.
 
@@ -54,21 +70,21 @@ Use the map to follow connected routes automatically. Locked rooms open through 
 
 On the Web build, **Text & keyboard controls** opens a readable HTML drawer with the current narration, goal, transcript, and the same visible controls. It supports standard keyboard buttons and larger browser text; screen-reader compatibility has not been certified. **Options** includes reduced motion and separate music/effects levels.
 
-Manual Save and Load use one slot. Progress also autosaves after actions. When an autosave exists, the next launch offers **Continue evening**; **? → Restore autosave** restores the same separate slot. New evening does not overwrite the manual save. Scroll within Help to read its complete instructions. Native data is in Godot's user-data folder for this project (`~/Library/Application Support/Godot/app_userdata/Leisure Suit Larry — Last Call in Lost Wages/` on this Mac).
+Manual Save and Load use one slot. Progress also autosaves after actions. When an autosave exists, the next launch offers **Continue evening**; **Options → Help → Restore autosave** restores the same separate slot. New evening does not overwrite the manual save. Scroll within Help to read its complete instructions. Native data is in Godot's user-data folder for this project (`~/Library/Application Support/Godot/app_userdata/Leisure Suit Larry — Last Call in Lost Wages/` on this Mac).
 
 ## Included
 
-- 13 illustrated rooms, with six clean background variants for state-driven props and the visibly opened service window. Collected stool, pitcher, core, candy, and voucher disappear; the growing tree keeps its trunk after the apple is picked.
+- 13 illustrated rooms, with [new neon scenery](docs/neon-art.md), interactive props and a working service window. Collected stool, pitcher, core, candy, and voucher disappear; the growing tree keeps its trunk after the apple is picked.
 - Three binary route choices: backstage by password/TV or Lefty's bowling promotion; Didi's elaborate prop routine or a volunteer rehearsal; hotel access by espresso favor or a stage-manager introduction. These form eight principal route combinations.
 - A player-paced Didi performance with callbacks to your actual choices, a curtain-call skip, and three comic dance styles: confident, careful, or copying Didi.
 - Authored Eve/Adam conversations and a clear winning encounter. Friendship and postponing for an after-party keep the night open. A short epilogue remembers the evening's choices.
 - Eight optional flings: five bar regulars, a backstage costumier, casino magician, and garden photographer, with names and presentation matched to your profile. The bar stories cover a jukebox dedication, discreet appointment, zero-proof recipe, rhythm audition and rally route. The independent escort quotes an optional $20 appointment, charged once only after acceptance. Lisa and Adam have distinct pixel artwork; new signs and private-scene curtains add camp to the existing illustrations.
-- Three additional party-game hosts with original pixel sprites, profile-matched identities, hover/action reactions and optional nightcaps. Poker uses a real shuffled 52-card deck; Never draws five unique prompts from 24 authored scenarios; pool resolves aiming and power deterministically. Jev can choose a legal rival draw strategy or one of eight reviewed comic reactions; it cannot change the rules, deal, score or romance outcome.
+- Three additional party-game hosts with original vector sprites, profile-matched identities, hover/action reactions and optional nightcaps. Poker uses a real shuffled 52-card deck; Never draws five unique prompts from 24 authored scenarios; pool resolves aiming and power deterministically. Jev can choose a legal rival draw strategy or one of eight reviewed comic reactions; it cannot change the rules, deal, score or romance outcome.
 - 18 inventory items, optional discoveries, a 100-point exploration score, and a complete evening that does not require every optional point.
 - Point-and-click and parser input, labeled dialogue choices, contextual objectives, three hint levels, discovered notebook leads, a conversation transcript, and manual/autosaves.
 - Responsive desktop and narrower-window layouts, visible keyboard focus, a readable production-Web HTML companion, reduced motion, and separate music/effects controls.
 - Animated slots and blackjack, with a casino recovery mechanic that prevents money from blocking the adventure. Gambling remains optional.
-- Original lounge music, short offline sound cues, independent pixel actors, and visible character reactions.
+- Original lounge music, short offline sound cues, independent vector actors, and visible character reactions.
 - Animated travel and entrance scenes with route-specific movement, rotating adult comedy captions, a skip control and reduced-motion stills. See [travel scene validation](docs/audits/travel-cutscenes.md).
 - **46 historical reference images**: 44 screenshots and two manual scans, with provenance. Open [the searchable reference gallery](reference/index.html).
 - Godot, macOS/Web export templates, local Godot MCP configuration, and installed GDScript and TypeSafe skills.
@@ -130,6 +146,9 @@ Generated exports and installed dependencies are excluded from Git; the source, 
 ./tools/godot --headless --path . --script tests/test_profile_interface.gd
 ./tools/godot --headless --path . --script tests/test_encounter_visuals.gd
 ./tools/godot --headless --path . --script tests/test_qa_bridge.gd
+./tools/godot --headless --path . --script tests/test_console_input.gd
+./tools/godot --headless --path . --script tests/test_neon_city.gd
+./tools/godot --path . --audio-driver Dummy --resolution 360x240 --script tests/test_cast_art.gd
 ./tools/godot --headless --path . --script tests/test_memory_lifecycle.gd
 ./tools/godot --headless --path . --script tests/test_party_games.gd
 ./tools/godot --headless --path . --script tests/test_party_interface.gd

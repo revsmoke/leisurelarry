@@ -159,7 +159,7 @@ func _taxi_checks() -> void:
 			if stand != null: stand.pressed.emit()
 		_check(is_instance_valid(app.modal) and not app.is_travelling(), "Taxi %s opens the actual destination map" % ("parser command" if parser_input else "hotspot"))
 		_check(app.game.cash == 80 and app.game.room == "street", "Opening taxi destinations costs nothing and does not move Larry")
-		var locked := _button(app.modal, "+  Eve's Rooftop")
+		var locked := _button(app.modal, "Locked   Eve's Rooftop")
 		_check(locked != null and locked.disabled, "Courtesy taxi keeps the rooftop puzzle gate disabled")
 		var expected := _clone(app.game)
 		expected.travel("casino")
@@ -245,8 +245,12 @@ func _run() -> void:
 	var expected := _clone(app.game)
 	expected.travel("bar")
 	app.clear_counts()
-	_go("bar")
-	_check(app.is_travelling() and app.game.room == "bar", "Accepted exit commits the destination while showing travel")
+	var enter_door := InputEventMouseButton.new()
+	enter_door.button_index = MOUSE_BUTTON_LEFT
+	enter_door.pressed = true
+	_check(app.front_door.is_visible_in_tree(), "Street has a clickable entrance")
+	app.front_door.gui_input.emit(enter_door)
+	_check(app.is_travelling() and app.game.room == "bar", "Lefty's door commits the destination while showing travel")
 	_check(app.current_render_room == "street", "Arrival is not rendered underneath an unfinished cutscene")
 	_check(app.travel_cutscene.mode == "door", "Entering Lefty's from the strip shows a doorway scene")
 	_check(app.saved_snapshots.size() == 1 and app.saved_snapshots[0] == _state(expected), "Closing the browser mid-travel would retain exactly one complete accepted destination snapshot")
@@ -265,7 +269,7 @@ func _run() -> void:
 	source_hotspot.gui_input.emit(right_click)
 	source_item.gui_input.emit(right_click)
 	_submit("go street")
-	for label in ["City map", "Options", "New evening"]:
+	for label in ["City map", "Options", app.pockets_button.text, "Notebook"]:
 		var control := _button(app.canvas, label)
 		_check(control != null, "Stale toolbar callback exists: " + label)
 		if control != null: control.pressed.emit()

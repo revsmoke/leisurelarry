@@ -2,6 +2,12 @@
 
 This project is a complete, compact Godot adventure with a beginning, a connected inventory-puzzle route, and an ending. It is an **unofficial hybrid reimagining**, not an exact preservation of Softporn Adventure or either commercial version of Leisure Suit Larry 1. Historical evidence and the original puzzle map are in [research.md](research.md); the implemented solution is in [walkthrough.md](walkthrough.md).
 
+## Neon edition
+
+Godot keeps the existing puzzles, manual saves, autosaves and native build in sync with the Web edition. The rooms combine widescreen painted environments with animated vector actors. The city map uses a separate real-time 3D viewport. Its selectable pins follow the camera and its destination list remains usable without dragging or zooming. A controller or keyboard can walk, choose a target and act through the same callbacks as a mouse click. Opening Pockets shows the plan alongside the inventory.
+
+The first launch shows one adults-only content notice before setup or resume. Dismissing it is a local preference, independent of the evening and any save files. An isolated QA session starts fresh and skips the notice. The public Web game uses the offline opponents and never needs a secret. See the [art notes](neon-art.md) and [controls](../README.md#controls).
+
 ## What the adaptation keeps
 
 The player explores a ridiculous nightlife district in a conspicuously optimistic white suit. A knowing narrator turns observation, failure, and improbable object combinations into comedy. The city is small enough to learn, but early discoveries become useful several locations later.

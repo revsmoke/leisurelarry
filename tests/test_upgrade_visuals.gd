@@ -20,7 +20,15 @@ func _run() -> void:
 	var effects := Effects.new()
 	root.add_child(effects)
 	await process_frame
+	# The shutter is a stateful layer. Opening it must retain the same balcony plate.
+	var game := preload("res://scripts/game_state.gd").new()
+	for room in game.rooms:
+		var path := Effects.background_path_for(room, {})
+		var expected := "strip" if room == "street" else "neon-%s" % room
+		check(path.get_file() == expected + ".png" and ResourceLoader.exists(path), "Loadable illustrated background for %s" % room)
+		check(path == Effects.background_path_for(room, {"window_open": true}), "Opening the service window keeps %s art aligned" % room)
 	var cases := [
+		["casino", "studio_pass", "taken_pass"],
 		["garden", "stool_on_rack", "taken_stool"],
 		["alley", "core", "taken_core"],
 		["alley", "mallet", "taken_hammer"],
@@ -132,7 +140,7 @@ func _capture(effects: Control) -> void:
 	root.move_child(background, 0)
 	effects.size = Vector2(1140, 553)
 	effects.set_reduced_motion(true)
-	var finished := {"taken_stool": true, "stool_placed": true, "taken_core": true, "taken_hammer": true, "taken_pitcher": true, "taken_ring": true, "taken_candy": true, "taken_voucher": true, "window_open": true, "rope_taken": true, "rope_anchored": true, "tv_distracted": true, "coffee_delivered": true, "apple_given": true, "show_started": true, "show_beat_2": true, "gift_ring": true, "gift_flowers": true, "gift_candy": true}
+	var finished := {"taken_pass": true, "taken_stool": true, "stool_placed": true, "taken_core": true, "taken_hammer": true, "taken_pitcher": true, "taken_ring": true, "taken_candy": true, "taken_voucher": true, "window_open": true, "rope_taken": true, "rope_anchored": true, "tv_distracted": true, "coffee_delivered": true, "apple_given": true, "show_started": true, "show_beat_2": true, "gift_ring": true, "gift_flowers": true, "gift_candy": true}
 	DirAccess.make_dir_recursive_absolute("res://exports/prop-captures")
 	for room in Effects.PROP_ROOMS:
 		for phase in ["before", "after"]:

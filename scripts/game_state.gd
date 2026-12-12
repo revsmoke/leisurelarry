@@ -170,43 +170,43 @@ func _build_content() -> void:
 		"apple": {"name": "Perfect apple", "description": "An absurdly perfect apple, grown by dubious science and honest effort. {finale} might appreciate the joke."}
 	}
 	_add_room("street", "The Neon Strip", "LOST WAGES · 11:47 PM", "Pink neon, palm trees, and a city that charges extra for sincerity. A free newspaper and a flower cart offer a promising start.", "street", [
-		_spot("newsbox", "Free newspaper", 0.17, 0.72), _spot("flowercart", "Flower cart · $10", 0.70, 0.72), _spot("taxi", "Taxi stand", 0.85, 0.72)
+		_spot("newsbox", "Free newspaper", 0.155, 0.535), _spot("flowercart", "Flower cart · $10", 0.675, 0.44), _spot("taxi", "Taxi stand", 0.92, 0.49)
 	], ["bar", "casino", "disco", "shop", "alley", "hotel"])
 	_add_room("bar", "Lefty's Bar", "HAPPY HOUR IS A STATE OF DENIAL", "A bartender polishes the same glass history forgot. A thirsty regular guards a remote; a bouncer guards the backstage door. The television is losing an argument with static.", "bar", [
-		_spot("bartender", "Lefty · bartender", 0.36, 0.28, "person"), _spot("patron", "Thirsty regular", 0.91, 0.80, "person"), _spot("television", "Television", 0.91, 0.17), _spot("bouncer", "Backstage bouncer", 0.79, 0.57, "person"), _spot("promotion", "Bowling-night promotion", 0.51, 0.20)
+		_spot("bartender", "Lefty · bartender", 0.425, 0.485, "person"), _spot("patron", "Thirsty regular", 0.91, 0.80, "person"), _spot("television", "Television", 0.91, 0.17), _spot("bouncer", "Backstage bouncer", 0.79, 0.57, "person"), _spot("promotion", "Bowling-night promotion", 0.64, 0.19)
 	], ["street", "bathroom", "backroom"])
 	_add_room("bathroom", "The Restroom", "THE WRITING IS LITERALLY ON THE WALL", "Avocado tile, optimistic plumbing, and graffiti with unusually good information security. A dish beside the basin offers free costume jewelry.", "bathroom", [
-		_spot("graffiti", "Wall graffiti", 0.35, 0.38), _spot("basin", "Basin & jewelry dish", 0.23, 0.57), _spot("ring", "Costume ring", 0.25, 0.65)
+		_spot("graffiti", "Wall graffiti", 0.35, 0.38), _spot("basin", "Basin & jewelry dish", 0.228, 0.396), _spot("ring", "Costume ring", 0.263, 0.63)
 	], ["bar"])
 	_add_room("backroom", "Backstage Lounge", "THE FEATHERS GET THEIR OWN DRESSING ROOM", "The cabaret is between shows. Chocolates wait on a table, outnumbered by feathers. The fire escape has lost a step; a rope tied to the railing could bridge the gap.", "backroom", [
-		_spot("candy", "Promotional candy", 0.72, 0.83), _spot("railing", "Safety railing", 0.57, 0.28), _spot("poster", "Cabaret poster", 0.64, 0.14), _spot("lounge_date", "Costumier", 0.31, 0.67, "person"), _spot("screen_tag", "Dressing-screen tag", 0.18, 0.41)
+		_spot("candy", "Promotional candy", 0.73, 0.68), _spot("railing", "Safety railing", 0.57, 0.28), _spot("poster", "Cabaret poster", 0.706, 0.417), _spot("lounge_date", "Costumier", 0.31, 0.67, "person"), _spot("screen_tag", "Dressing-screen tag", 0.18, 0.41)
 	], ["bar", "balcony"])
 	_add_room("casino", "The Lucky Chip", "YOUR LUCK HAS A COVER CHARGE", "Chrome, carpet, and the sound of wallets clearing their throats. A disco pass rests in a clean ashtray. The cashier offers a little comeback cash if your luck gets too personal.", "casino", [
-		_spot("slots", "Demonstration slots · $5", 0.23, 0.49), _spot("blackjack", "Blackjack table", 0.88, 0.56), _spot("cashier", "Casino cashier", 0.54, 0.46, "person"), _spot("ashtray", "Clean ashtray", 0.77, 0.61), _spot("pass", "Studio 69 pass", 0.71, 0.69), _spot("casino_date", "Magician", 0.39, 0.71, "person"), _spot("lucky_napkin", "Lucky napkin", 0.38, 0.87)
+		_spot("slots", "Demonstration slots · $5", 0.14, 0.43), _spot("blackjack", "Blackjack table", 0.75, 0.56), _spot("cashier", "Casino cashier", 0.56, 0.68, "person"), _spot("ashtray", "Clean ashtray", 0.914, 0.41), _spot("pass", "Studio 69 pass", 0.9, 0.655), _spot("casino_date", "Magician", 0.28, 0.72, "person"), _spot("lucky_napkin", "Lucky napkin", 0.157, 0.758)
 	], ["street", "hotel"])
 	_add_room("disco", "Studio 69", "THE BEAT IS HOT. THE COLLAR IS HOTTER.", "The bass line has a mortgage. Didi, a stage designer off the clock and on the beat, catches your eye. A wall phone and a tied coil of spare stage rope flank the DJ booth.", "disco", [
-		_spot("dancer", "Didi · stage designer", 0.52, 0.59, "person"), _spot("dancefloor", "Dance floor", 0.34, 0.72), _spot("stage_marks", "Rehearsal marks", 0.45, 0.88), _spot("phone", "Wall telephone", 0.82, 0.34), _spot("rigging", "Spare stage rope", 0.16, 0.35)
+		_spot("dancer", "Didi · stage designer", 0.52, 0.67, "person"), _spot("dancefloor", "Dance floor", 0.34, 0.72), _spot("stage_marks", "Rehearsal marks", 0.58, 0.9), _spot("phone", "Wall telephone", 0.82, 0.34), _spot("rigging", "Spare stage rope", 0.144, 0.27)
 	], ["street"])
 	_add_room("shop", "Quik-E-Mart", "OPEN ALL NIGHT. FEELINGS NOT INCLUDED.", "Wine, postcards, and a deluxe espresso machine with a voucher slot. The clerk says the hotel's night receptionist is a particular fan of that coffee.", "shop", [
-		_spot("clerk", "Shop clerk", 0.89, 0.39, "person"), _spot("wine_shelf", "Wine · $12", 0.21, 0.47), _spot("espresso", "Espresso machine", 0.82, 0.26), _spot("magazines", "Magazine rack", 0.65, 0.57)
+		_spot("clerk", "Shop clerk", 0.91, 0.70, "person"), _spot("wine_shelf", "Wine · $12", 0.21, 0.47), _spot("espresso", "Espresso machine", 0.777, 0.341), _spot("magazines", "Magazine rack", 0.65, 0.57)
 	], ["street"])
 	_add_room("alley", "The Service Alley", "EVERY GREAT ROMANCE HAS A LOADING DOCK", "A busker finishes a blues number that sounds suspiciously like your last date. An apple core sits on a bin lid; a maintenance rack holds a rubber mallet.", "alley", [
-		_spot("busker", "Blues busker", 0.90, 0.65, "person"), _spot("bin", "Recycling bin", 0.32, 0.60), _spot("core", "Apple core", 0.295, 0.86), _spot("hammer", "Loaner rubber mallet", 0.74, 0.87)
+		_spot("busker", "Blues busker", 0.90, 0.65, "person"), _spot("bin", "Recycling bin", 0.225, 0.58), _spot("core", "Apple core", 0.245, 0.286), _spot("hammer", "Loaner rubber mallet", 0.675, 0.735)
 	], ["street"])
 	_add_room("hotel", "The Come-On Inn", "LUXURY, SUBJECT TO AVAILABILITY", "The night receptionist manages six ringing phones with one eyebrow. She is arranging a small rooftop gathering and could use a genuine coffee break.", "hotel", [
-		_spot("receptionist", "Night receptionist", 0.61, 0.45, "person"), _spot("elevator", "Penthouse elevator", 0.18, 0.44), _spot("guestbook", "Guest book", 0.30, 0.68)
+		_spot("receptionist", "Night receptionist", 0.595, 0.68, "person"), _spot("elevator", "Penthouse elevator", 0.18, 0.44), _spot("guestbook", "Guest book", 0.30, 0.68)
 	], ["street", "casino", "garden", "penthouse"])
 	_add_room("balcony", "The Fire Escape", "ONE FLIGHT ABOVE YOUR STATION", "Your rope spans the missing step. The service window is stuck tighter than your best trousers. A note recommends a gentle mallet tap; an espresso voucher waits beyond the glass.", "balcony", [
-		_spot("window", "Sticking service window", 0.68, 0.27), _spot("voucher", "Espresso voucher", 0.665, 0.62)
+		_spot("window", "Sticking service window", 0.694, 0.27), _spot("voucher", "Espresso voucher", 0.694, 0.643)
 	], ["backroom"])
 	_add_room("garden", "Moonlight Garden", "PATENT PENDING. BOTANY OBJECTING.", "A hotel's experimental instant-fruit planter hums under moonlight. Its instructions are missing, but the local paper reviewed it. A folding stool waits on the equipment loan rack.", "garden", [
-		_spot("planter", "Experimental planter", 0.49, 0.65), _spot("stool", "Loaner folding stool", 0.35, 0.77), _spot("tree", "Miniature apple tree", 0.49, 0.40), _spot("garden_date", "Photographer", 0.77, 0.60, "person"), _spot("lantern_card", "Lantern instruction card", 0.85, 0.80)
+		_spot("planter", "Experimental planter", 0.49, 0.493), _spot("stool", "Loaner folding stool", 0.27, 0.65), _spot("tree", "Miniature apple tree", 0.49, 0.40), _spot("garden_date", "Photographer", 0.77, 0.60, "person"), _spot("lantern_card", "Lantern instruction card", 0.90, 0.47)
 	], ["hotel"])
 	_add_room("penthouse", "The Penthouse", "SOMEONE ELSE'S GOOD TASTE", "The receptionist's invitation gets you into the shared rooftop lounge. A water pitcher waits in a cabinet well above collar height. A sink and the roof stairs complete the picture.", "penthouse", [
-		_spot("cabinet", "High cabinet", 0.90, 0.14), _spot("pitcher", "Water pitcher", 0.935, 0.10), _spot("sink", "Kitchenette sink", 0.74, 0.38), _spot("terrace_sign", "Rooftop gathering sign", 0.50, 0.4)
+		_spot("cabinet", "High cabinet", 0.77, 0.23), _spot("pitcher", "Water pitcher", 0.897, 0.395), _spot("sink", "Kitchenette sink", 0.895, 0.545), _spot("terrace_sign", "Rooftop gathering sign", 0.675, 0.53)
 	], ["hotel", "rooftop"])
 	_add_room("rooftop", "{finale}'s Rooftop", "THE CITY FINALLY LOWERS ITS VOICE", "The pool reflects a pink horizon. {finale}, tonight's host, has escaped the party for a moment. One raised eyebrow sizes up your suit. You try to look like someone who has been invited upstairs before.", "rooftop", [
-		_spot("eve", "{finale} · rooftop host", 0.66, 0.56, "person"), _spot("pool", "Moonlit pool", 0.69, 0.70), _spot("skyline", "Lost Wages skyline", 0.43, 0.22)
+		_spot("eve", "{finale} · rooftop host", 0.66, 0.705, "person"), _spot("pool", "Moonlit pool", 0.90, 0.66), _spot("skyline", "Lost Wages skyline", 0.49, 0.45)
 	], ["penthouse"])
 
 

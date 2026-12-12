@@ -11,7 +11,10 @@ const CREAM := Color("f5e9d6")
 const PINK := Color("f482af")
 const MINT := Color("94dfcf")
 const GOLD := Color("d9b369")
+const NIGHT_DRIVE = preload("res://assets/night_drive.png")
 const STAGE_SIZE := Vector2(944, 422)
+# Threshold on the painted street after aspect-cover cropping.
+const LEFTYS_STEP := Vector2(0.355 * STAGE_SIZE.x, 296)
 const DURATIONS := {"door": 3.5, "walk": 3.5, "taxi": 4.4, "elevator": 4.1, "rope": 4.1, "terrace": 3.6}
 
 class PaintLayer extends Control:
@@ -41,7 +44,6 @@ var _phase_label: Label
 var _progress: ColorRect
 var _from_name := ""
 var _to_name := ""
-var _taxi_x := 370.0
 var _finished_emitted := false
 var _body_font: FontVariation
 var _title_font: FontVariation
@@ -314,7 +316,7 @@ func _update_scene() -> void:
 	actor.visible = true
 	actor.rotation = 0.0
 	actor.scale = Vector2(1.15, 1.15)
-	actor.modulate.a = 1.0
+	actor.modulate = Color.WHITE
 	actor.walking = true
 	_phase_label.text = ("LEAVING  ·  " + _from_name) if p < 0.57 else ("ARRIVING  ·  " + _to_name)
 	match mode:
@@ -326,8 +328,10 @@ func _update_scene() -> void:
 			actor.scale = Vector2(0.95, 0.95)
 			actor.walking = p < 0.9
 		"door", "terrace":
-			if p < 0.56:
-				actor.position = Vector2(lerpf(136, _door_x(true), _ramp(0.02, 0.52, p)), 350)
+			if _at_leftys():
+				_update_leftys(p)
+			elif p < 0.56:
+				actor.position = Vector2(lerpf(136, 582, _ramp(0.02, 0.52, p)), 350)
 				actor.modulate.a = 1.0 - _ramp(0.43, 0.54, p)
 				actor.scale = Vector2.ONE * lerpf(1.2, 0.93, _ramp(0.2, 0.52, p))
 			else:
@@ -341,22 +345,47 @@ func _update_scene() -> void:
 	_backdrop.queue_redraw()
 	_foreground.queue_redraw()
 
+func _at_leftys() -> bool:
+	return (_from_id == "street" and _to_id == "bar") or (_from_id == "bar" and _to_id == "street")
+
+func _update_leftys(p: float) -> void:
+	# Step into the existing illuminated doorway, shrinking with the perspective.
+	var leaving := p < 0.56
+	var outside := (_from_id == "street") == leaving
+	var approach := _ramp(0.02, 0.51, p) if leaving else 1.0 - _ramp(0.61, 0.96, p)
+	var threshold := LEFTYS_STEP if outside else Vector2(170, 338)
+	var start := Vector2(114 if leaving else 555, 373) if outside else Vector2(473, 370)
+	actor.position = start.lerp(threshold, approach)
+	actor.facing_left = leaving and not outside
+	actor.scale = Vector2.ONE * lerpf(1.13, 0.62 if outside else 0.95, approach)
+	actor.modulate.a = 1.0 - _ramp(0.42, 0.54, p) if leaving else _ramp(0.61, 0.71, p)
+
+func _drive_frame(p: float) -> Rect2:
+	# Dolly into the cab during the ride. The rider, lights and hood share this frame.
+	var push := _ramp(0.24, 0.8, p)
+	var bounce := sin(p * 47.0) * sin(push * PI)
+	var width := lerpf(957, 1190, push)
+	return Rect2(-8 - 232 * push, -82 - 56 * push + 2 * bounce,
+		width, width * NIGHT_DRIVE.get_height() / NIGHT_DRIVE.get_width())
+
 func _update_taxi(p: float) -> void:
 	# Boarding happens on an exterior curb, even when the departure room is indoors.
 	# The car disappears fully before the destination interior can be revealed.
 	_arrival.modulate.a = _ramp(0.76, 0.88, p)
 	_phase_label.text = ("OUTSIDE  ·  " + _from_name) if p < 0.3 else "ON THE NEON STRIP" if p < 0.76 else ("ARRIVING  ·  " + _to_name)
-	_taxi_x = lerpf(384, 632, _ramp(0.3, 0.77, p))
+	var frame := _drive_frame(p)
 	if p < 0.24:
-		actor.position = Vector2(lerpf(113, _taxi_x - 40, _ramp(0.0, 0.23, p)), 356)
+		actor.position = Vector2(lerpf(113, 413, _ramp(0.0, 0.23, p)), 356)
 		actor.modulate.a = 1.0 - _ramp(0.19, 0.24, p)
 	elif p < 0.77:
-		actor.position = Vector2(_taxi_x + 19, 302)
-		actor.scale = Vector2(0.47, 0.47)
+		actor.scale = Vector2.ONE * frame.size.x * 0.00068
+		actor.position = frame.position + frame.size * Vector2(0.637, 0.462)
+		actor.position.y += 127 * actor.scale.y + 1.4 * sin(p * 47.0)
+		actor.modulate = Color("e4c4ff")
 		actor.walking = false
 		actor.modulate.a = _ramp(0.24, 0.29, p) * (1.0 - _ramp(0.66, 0.75, p))
 	else:
-		actor.position = Vector2(lerpf(_taxi_x + 78, 870, _ramp(0.77, 0.96, p)), 356)
+		actor.position = Vector2(lerpf(550, 853, _ramp(0.77, 0.96, p)), 356)
 		actor.modulate.a = _ramp(0.81, 0.87, p)
 		actor.walking = p < 0.97
 
@@ -375,14 +404,15 @@ func _draw_backdrop(layer: Control) -> void:
 		return
 	var p := clampf(elapsed / duration, 0.0, 1.0)
 	layer.draw_rect(Rect2(Vector2.ZERO, STAGE_SIZE), Color(0.03, 0.02, 0.08, 0.16))
-	# A deliberate foreground pavement gives the small pixel actor a stable stage.
+	if _at_leftys():
+		return # The illustrated door and pavement already meet at LEFTYS_STEP.
+	if mode == "taxi":
+		_draw_city(layer, p)
+		return
 	layer.draw_rect(Rect2(0, 354, 944, 68), Color(0.035, 0.03, 0.07, 0.72))
 	layer.draw_line(Vector2(0, 356), Vector2(944, 356), Color(0.96, 0.4, 0.7, 0.28), 2)
 	match mode:
 		"door", "terrace": _draw_door(layer, p)
-		"taxi":
-			_draw_city(layer, p)
-			_draw_taxi_back(layer, p)
 		"elevator":
 			layer.draw_rect(Rect2(326, 77, 292, 279), Color("252334"))
 			layer.draw_rect(Rect2(343, 93, 257, 262), Color("4b3847"))
@@ -396,14 +426,9 @@ func _draw_backdrop(layer: Control) -> void:
 			layer.draw_circle(Vector2(644, 213), 8, PINK)
 		"rope": _draw_rope(layer)
 
-func _door_x(departing: bool) -> float:
-	if departing and _from_id == "street" and _to_id == "bar":
-		return 370.0
-	return 582.0 if departing else 205.0
-
 func _draw_door(layer: Control, p: float) -> void:
 	var departing := p < 0.6
-	var x := _door_x(departing)
+	var x := 582.0 if departing else 205.0
 	var visibility := 1.0 - _ramp(0.49, 0.61, p) if departing else _ramp(0.6, 0.73, p)
 	var trim := GOLD if mode == "door" else MINT
 	var door_color := Color("4a263c") if mode == "door" else Color("244444")
@@ -428,36 +453,53 @@ func _draw_city(layer: Control, p: float) -> void:
 	var strength := 1.0 - _ramp(0.76, 0.88, p)
 	if strength <= 0.0:
 		return
-	layer.draw_rect(Rect2(Vector2.ZERO, STAGE_SIZE), Color(Color("171a34"), strength))
-	layer.draw_rect(Rect2(0, 354, 944, 68), Color(Color("222337"), strength))
-	layer.draw_circle(Vector2(794, 68), 33, Color(Color("ffb796"), strength))
-	for i in range(11):
-		var x := fposmod(float(i * 113) - p * 250.0, 1230.0) - 143.0
-		var height := float(102 + (i * 43) % 169)
-		var tint := Color("362742") if i % 2 == 0 else Color("242b48")
-		layer.draw_rect(Rect2(x, 355 - height, 98, height), Color(tint, strength))
-		for row in range(int(height / 25.0) - 1):
-			for col in range(3):
-				var color := GOLD if (row + col + i) % 3 == 0 else Color("6796b3")
-				layer.draw_rect(Rect2(x + 14 + col * 27, 365 - height + row * 25, 10, 7), Color(color, strength * 0.65))
-		if i % 3 == 0:
-			layer.draw_line(Vector2(x + 5, 356 - height), Vector2(x + 91, 356 - height), Color(PINK, strength), 4)
-	for i in range(7):
-		var x := fposmod(i * 180.0 - p * 1460.0, 1260.0) - 180.0
-		layer.draw_rect(Rect2(x, 391, 75, 3), Color(GOLD, strength * 0.7))
-
-func _draw_taxi_back(layer: Control, p: float) -> void:
-	if p >= 0.75:
-		return
-	var visibility := 1.0 - _ramp(0.66, 0.75, p)
+	var frame := _drive_frame(p)
+	layer.draw_texture_rect(NIGHT_DRIVE, frame, false, Color(Color.WHITE, strength))
+	# The chauffeur sits just between the fuzzy dice and the lipstick print.
+	var driver := frame.position + frame.size * Vector2(0.754, 0.465)
+	layer.draw_set_transform(driver, 0, Vector2.ONE * frame.size.x / 1000.0)
+	var shadow := Color(Color("251832"), strength)
+	layer.draw_circle(Vector2.ZERO, 15, shadow, true, -1, true)
+	layer.draw_circle(Vector2(1, 15), 11, shadow, true, -1, true)
+	layer.draw_circle(Vector2(-13, 3), 4, shadow, true, -1, true)
+	layer.draw_colored_polygon(PackedVector2Array([Vector2(-19, -12), Vector2(-16, -19),
+		Vector2(12, -17), Vector2(16, -7), Vector2(-13, -8)]), shadow)
+	layer.draw_line(Vector2(-16, -10), Vector2(13, -9), Color(GOLD, strength), 2, true)
+	layer.draw_line(Vector2(-22, -8), Vector2(1, -7), shadow, 3, true)
+	layer.draw_line(Vector2(-11, -2), Vector2(-7, 1), Color(MINT, strength), 1.5, true)
+	layer.draw_line(Vector2(-1, -2), Vector2(3, 1), Color(MINT, strength), 1.5, true)
 	layer.draw_set_transform(Vector2.ZERO)
-	layer.draw_style_box(_style(Color(Color("2a2130"), visibility), Color(Color("efc768"), visibility), 14), Rect2(_taxi_x - 92, 235, 195, 82))
-	layer.draw_rect(Rect2(_taxi_x - 69, 241, 144, 58), Color(Color("588390"), visibility))
-	layer.draw_rect(Rect2(_taxi_x - 17, 210, 61, 25), Color(Color("ffe1a2"), visibility))
-	layer.draw_string(_body_font, Vector2(_taxi_x - 12, 229), "TAXI", HORIZONTAL_ALIGNMENT_CENTER, 52, 17, Color(INK, visibility))
-	# Driver silhouette remains distinct from Larry in the passenger window.
-	layer.draw_circle(Vector2(_taxi_x - 42, 268), 12, Color(Color("443147"), visibility))
-	layer.draw_rect(Rect2(_taxi_x - 56, 279, 28, 22), Color(Color("443147"), visibility))
+	var speed := _ramp(0.24, 0.36, p) * (1.0 - _ramp(0.68, 0.76, p))
+	if speed <= 0.0:
+		return
+	# Gold and hot-pink reflections streak towards the lens on wet asphalt.
+	var vanishing := frame.position + frame.size * Vector2(0.391, 0.65)
+	for i in range(24):
+		var t := fposmod(i * 0.379 + p * 3.8, 1.0)
+		var ray := Vector2(-508 + (i * 83) % 487, 165)
+		var point := vanishing + ray * t * t
+		var tint := PINK if i % 3 else GOLD
+		layer.draw_line(point, point + ray * 0.24 * t, Color(tint, speed * t * 0.58), 0.6 + 3.0 * t, true)
+
+func _draw_hood(layer: Control, p: float) -> void:
+	var frame := _drive_frame(p)
+	if p >= 0.24 and p < 0.75:
+		# Repaint just the hood over the passenger and restore the chrome antenna.
+		var edge := PackedVector2Array([Vector2(0.57, 0.519), Vector2(0.615, 0.5),
+			Vector2(0.653, 0.5), Vector2(0.685, 0.514), Vector2(0.685, 0.69), Vector2(0.57, 0.69)])
+		var points := PackedVector2Array()
+		for uv in edge:
+			points.append(frame.position + frame.size * uv)
+		layer.draw_polygon(points, PackedColorArray([Color.WHITE]), edge, NIGHT_DRIVE)
+		layer.draw_line(frame.position + frame.size * Vector2(0.649, 0.5),
+			frame.position + frame.size * Vector2(0.663, 0.405), Color("ffebce"), 1.4, true)
+	var glow := (1.0 - _ramp(0.73, 0.85, p)) * (0.7 + sin(p * 26) * 0.25)
+	for uv in [Vector2(0.693, 0.61), Vector2(0.745, 0.632)]:
+		var lamp: Vector2 = frame.position + frame.size * uv
+		for i in range(1, 7):
+			layer.draw_circle(lamp, 11 + 8 * i, Color(1, 0.78, 0.38, glow * 0.06), true, -1, true)
+			layer.draw_line(lamp - Vector2(21 * i, 0), lamp + Vector2(21 * i, 0),
+				Color(1, 0.94, 0.78, glow * 0.11), 7.0 / i, true)
 
 func _draw_rope(layer: Control) -> void:
 	layer.draw_rect(Rect2(130, 311, 105, 111), Color("322d41"))
@@ -480,22 +522,8 @@ func _draw_foreground(layer: Control) -> void:
 		layer.draw_rect(Rect2(1, 1, 942, 420), Color(0.88, 0.7, 0.46, 0.7), false, 2)
 		return
 	var p := clampf(elapsed / duration, 0.0, 1.0)
-	if mode == "taxi" and p < 0.75:
-		var visibility := 1.0 - _ramp(0.66, 0.75, p)
-		var body_color := Color(Color("e6b94e"), visibility)
-		layer.draw_style_box(_style(body_color, Color(Color("f9d780"), visibility), 15), Rect2(_taxi_x - 140, 294, 298, 50))
-		layer.draw_rect(Rect2(_taxi_x - 105, 302, 228, 13), Color(Color("302a3b"), visibility))
-		for i in range(15):
-			layer.draw_rect(Rect2(_taxi_x - 103 + i * 15, 302 + (i % 2) * 6, 7, 6), Color(CREAM, visibility))
-		layer.draw_line(Vector2(_taxi_x - 6, 241), Vector2(_taxi_x - 6, 331), Color(Color("e6b94e"), visibility), 5)
-		layer.draw_rect(Rect2(_taxi_x + 4, 321, 16, 3), Color(Color("795636"), visibility))
-		for x in [_taxi_x - 82, _taxi_x + 99]:
-			layer.draw_circle(Vector2(x, 344), 24, Color(Color("161725"), visibility))
-			layer.draw_circle(Vector2(x, 344), 12, Color(Color("b1a8b4"), visibility))
-			var spin := p * 28.0
-			layer.draw_line(Vector2(x, 344) + Vector2(cos(spin), sin(spin)) * 9, Vector2(x, 344) - Vector2(cos(spin), sin(spin)) * 9, Color(INK, visibility), 3)
-		layer.draw_rect(Rect2(_taxi_x + 142, 307, 16, 12), Color(Color("fff0cb"), visibility))
-		layer.draw_rect(Rect2(_taxi_x - 141, 307, 10, 10), Color(PINK, visibility))
+	if mode == "taxi" and p < 0.85:
+		_draw_hood(layer, p)
 	elif mode == "elevator":
 		var closure := _ramp(0.26, 0.4, p) * (1.0 - _ramp(0.68, 0.8, p))
 		var door_width := 126.0 * closure

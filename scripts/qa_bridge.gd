@@ -277,6 +277,7 @@ func _execute(action: Dictionary) -> void:
 			var button := _target_button(action.target)
 			if button != null: button.pressed.emit()
 		"inspect", "self":
+			if not app.pockets_open: app.pockets_button.pressed.emit()
 			var button := _item_button(action.item)
 			if button != null:
 				var event := InputEventMouseButton.new()
@@ -286,6 +287,7 @@ func _execute(action: Dictionary) -> void:
 				button.gui_input.emit(event)
 		"item":
 			app.verbs.look.pressed.emit()
+			if not app.pockets_open: app.pockets_button.pressed.emit()
 			var item := _item_button(action.item)
 			if item != null: item.pressed.emit()
 			var target := _target_button(action.target)

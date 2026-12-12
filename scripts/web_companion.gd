@@ -26,9 +26,9 @@ func start(owner_app: Control) -> void:
 	  if (window.__larryCompanionRemove) window.__larryCompanionRemove();
 	  const style = document.createElement('style');
 	  style.textContent = `
-	    #larry-companion { position:fixed; z-index:10000; left:12px; bottom:12px; width:min(710px,calc(100vw - 24px)); box-sizing:border-box; background:#141b2e; color:#f6e4bc; border:2px solid #70e1cb; border-radius:8px; font:16px/1.5 system-ui,sans-serif; box-shadow:0 5px 30px #0009; }
-	    #larry-companion summary { cursor:pointer; padding:10px 14px; font-weight:700; }
-	    #larry-companion:not([open]) { width:auto; max-width:calc(100vw - 24px); }
+	    #larry-companion { position:fixed; z-index:10000; left:0px; bottom:0px; width:min(710px,calc(100vw - 24px)); box-sizing:border-box; background:#141b2e; color:#f6e4bc; border:2px solid #70e1cb; border-radius:8px; font:16px/1.5 system-ui,sans-serif; box-shadow:0 5px 30px #0009; }
+	    #larry-companion summary { cursor:pointer; padding:4px 8px;font-size:12px; font-weight:700; }
+	    #larry-companion:not([open]) { border:0; border-radius:0 8px 0 0; transform-origin:bottom left; transform:translateX(26px) rotate(-90deg) translateX(-50%); bottom:50%; width:auto; max-width:calc(100vw - 24px); }
 	    #larry-companion .body { padding:0 16px 16px; max-height:65vh; overflow:auto; overscroll-behavior:contain; }
 	    #larry-companion h2 { font-size:21px; margin:12px 0 6px; } #larry-companion h3 { font-size:17px; margin:14px 0 6px; }
 	    #larry-companion p { margin:6px 0 10px; white-space:pre-wrap; }
@@ -124,6 +124,8 @@ func refresh() -> void:
 		if _transcript.size() > 40:
 			_transcript.pop_front()
 	_snapshot = {"revision": revision, "room": app.room_title.text, "status": app.money_label.text + " · " + app.score_label.text + " · " + app.status.text, "objective": app.objective_text.text, "selection": app.selected_label.text, "dialogue": line, "overlay": overlay, "buttons": buttons, "ranges": ranges, "transcript": _transcript.duplicate()}
+	if app.get("age_pending") == true:
+		_snapshot.merge({"room": "Last Call in Lost Wages", "status": "", "objective": "Read the content notice.", "selection": "", "dialogue": "", "transcript": []}, true)
 	if _window != null:
 		_window.__larryCompanionRender(JSON.stringify(_snapshot))
 
