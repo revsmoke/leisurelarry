@@ -40,6 +40,9 @@ func label_obstacle() -> Rect2:
 	# Art extends above the feet anchor and beyond Control.size.
 	# Include hair, hats and raised hands so labels never sit on the silhouette.
 	if counter_backdrop: return Rect2(-65, -169, 140, 114)
+	# Lux's high quiff rises another few pixels at the top of a dance step.
+	if role == "lux" or (role == "party_player" and gender == "nonbinary"):
+		return Rect2(-84, -186, 168, 198)
 	return Rect2(-90, -190, 180, 210) if role.begins_with("bar_") else Rect2(-84, -178, 168, 190)
 
 func _ready() -> void:

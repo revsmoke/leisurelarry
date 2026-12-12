@@ -21,13 +21,16 @@ func _run() -> void:
 	root.add_child(scene)
 	var signals := {"finished": 0}
 	scene.finished.connect(func(): signals.finished += 1)
-	for character in ["larry", "lisa"]:
+	for character in ["larry", "lisa", "lux"]:
 		for partner in ["eve", "adam", "Chase", "Velvet"]:
 			var profile := {"character": character, "name": character.capitalize(), "orientation": "bisexual"}
 			var invitation := {"partner": partner, "name": partner.capitalize(), "gender": "male" if partner in ["adam", "Chase"] else "female", "finale": partner in ["eve", "adam"]}
 			for reduced in [false, true]:
 				scene.play(profile, invitation, reduced)
 				check(scene.active and scene.player_actor.role == character, "Selected player appears")
+				if character == "lux":
+					check(scene.player_actor.gender == "nonbinary" and not scene.player_actor.is_larry, "Lux appears in optional scenes and both finales")
+					check(scene._aftermath_caption.contains("Lux"), "Lux keeps billing during the aftermath")
 				check(scene.partner_actor.gender == invitation.gender, "Selected partner gender appears")
 				var expected_duration := (3.0 if reduced else 12.0) if invitation.finale else (1.8 if reduced else 5.4)
 				check(scene.duration == expected_duration, "Bounded duration for selected movie and motion preference")
@@ -51,11 +54,21 @@ func _run() -> void:
 		var before := int(signals.finished)
 		scene._process(scene.duration + 10.0)
 		check(not scene.active and signals.finished == before + 1, "Natural completion is bounded and emits once")
-	for character in ["larry", "lisa"]:
-		for orientation in ["heterosexual", "homosexual", "bisexual"]:
-			var partner_gender := ("female" if character == "lisa" else "male") if orientation == "homosexual" else ("male" if character == "lisa" else "female")
-			var partner_name := "Adam" if partner_gender == "male" else "Eve"
-			var player_profile := {"character": character, "orientation": orientation, "name": character.capitalize()}
+	var pairings := {
+		"larry": [["heterosexual", "Eve"], ["homosexual", "Adam"], ["bisexual", "Eve"]],
+		"lisa": [["heterosexual", "Adam"], ["homosexual", "Eve"], ["bisexual", "Adam"]],
+		"lux": [["women", "Eve"], ["men", "Adam"], ["bisexual", "Eve"], ["bisexual", "Adam"]]
+	}
+	for character: String in pairings:
+		for pair in pairings[character]:
+			var orientation: String = pair[0]
+			var partner_name: String = pair[1]
+			var partner_gender := "male" if partner_name == "Adam" else "female"
+			var player_profile := {"character": character, "orientation": orientation}
+			if character == "lux": player_profile.finale = partner_name.to_lower()
+			var original := player_profile.duplicate()
+			var words: String = Travel.caption_for("penthouse", "rooftop", 2, player_profile)
+			check(words.contains(partner_name), "Correct finale host in travel caption for %s/%s" % [character, orientation])
 			var event := {"partner": "eve", "name": partner_name, "gender": partner_gender, "finale": true}
 			scene.play(player_profile, event)
 			check(scene.is_finale and scene.duration == 12.0, "Winning encounter uses the extended finale for %s/%s" % [character, orientation])
@@ -65,10 +78,12 @@ func _run() -> void:
 				scene._update_scene()
 				check(scene.phase == act[1], "Finale advances through authored act: " + str(act[1]))
 				check(scene.player_actor.visible == (act[1] != "privacy") and scene.partner_actor.visible == (act[1] != "privacy"), "Both actors are visible outside the private curtain interlude")
+				if character == "lux" and scene.phase == "together":
+					check(scene.caption_label.text.contains("duet") and scene.caption_label.text.contains(partner_name), "Lux gets a personal duet callback with the selected date")
 			check(scene.player_actor.modulate.a == 1.0 and scene.partner_actor.modulate.a == 1.0 and not scene.player_actor.walking and not scene.partner_actor.walking, "Victory tableau shows both actors at full opacity, standing together")
 			check(scene._name_label.text.contains(character.capitalize()) and scene._name_label.text.contains(partner_name), "Victory names match both visible characters")
 			check(scene.caption_label.text.contains("got laid"), "Finale states the achieved goal")
-			check(player_profile == {"character": character, "orientation": orientation, "name": character.capitalize()} and event == {"partner": "eve", "name": partner_name, "gender": partner_gender, "finale": true}, "Finale presentation does not mutate caller state")
+			check(player_profile == original and event == {"partner": "eve", "name": partner_name, "gender": partner_gender, "finale": true}, "Finale presentation does not mutate caller state")
 			scene.finish()
 			scene.play(player_profile, event, true)
 			var player_position: Vector2 = scene.player_actor.position
@@ -111,12 +126,8 @@ func _run() -> void:
 	check(announced.size() == 1 and announced[0].phase == "sunrise", "Reduced motion announces its still final tableau once")
 	scene.finish()
 	scene.phase_changed.disconnect(listener)
-	for character in ["larry", "lisa"]:
-		for orientation in ["heterosexual", "homosexual", "bisexual"]:
-			var expected_host := "Eve" if (character == "lisa") == (orientation == "homosexual") else "Adam"
-			var words: String = Travel.caption_for("penthouse", "rooftop", 2, {"character": character, "orientation": orientation})
-			check(words.contains(expected_host), "Correct finale host in travel caption for %s/%s" % [character, orientation])
 	check(Travel.caption_for("street", "bar", 0, {"character": "lisa"}).contains("Lisa makes an entrance. Her"), "Lisa travel pronouns are personalized")
+	check(Travel.caption_for("street", "bar", 0, {"character": "lux"}).contains("Lux makes an entrance. Their"), "Lux travel pronouns are personalized")
 	# Map routes can go directly from the lower garden to the rooftop. The
 	# narrator must use the same floor direction as the drawn elevator indicator.
 	for lower in ["hotel", "garden"]:
@@ -144,7 +155,7 @@ func _capture(scene: Control) -> void:
 	root.size = Vector2i(1000, 700)
 	root.content_scale_size = Vector2i(1000, 700)
 	DirAccess.make_dir_recursive_absolute("res://exports/camp-captures")
-	for character in ["larry", "lisa"]:
+	for character in ["larry", "lisa", "lux"]:
 		for partner in ["Eve", "Adam"]:
 			scene.play({"character": character}, {"partner": "eve", "name": partner, "gender": "female" if partner == "Eve" else "male", "title": "Paradise: strictly a private performance", "finale": true})
 			scene.set_process(false)

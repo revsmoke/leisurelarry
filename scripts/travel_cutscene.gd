@@ -4,6 +4,7 @@ extends Control
 signal finished
 
 const Actor = preload("res://scripts/actor.gd")
+const PlayerProfile = preload("res://scripts/player_profile.gd")
 const BODY_FONT = preload("res://assets/fonts/Outfit.ttf")
 const TITLE_FONT = preload("res://assets/fonts/SpaceGrotesk.ttf")
 const INK := Color("101323")
@@ -84,52 +85,173 @@ static func mode_for(from_id: String, to_id: String) -> String:
 		return "walk"
 	return "taxi"
 
+# Resolve the route once, then pick the right set of authored jokes. Whole
+# lines for Lux keep singular they, plural verbs and wardrobe details together.
+const CAPTIONS := {
+	"bar": [
+		"{player} makes an entrance. {Possessive} cologne has already reserved a table.",
+		"{Subject} loosens {possessive} collar. The dress code breathes a sigh of relief.",
+		"Lefty's: where the drinks are stiff and the competition is mostly furniture."
+	],
+	"strip": [
+		"{player} leaves them wanting more. Specifically, more distance.",
+		"Back on the Strip. {Possessive} suit is white; {possessive} intentions have mood lighting.",
+		"A fresh breeze. At last, someone willing to mess up {possessive} hair."
+	],
+	"bathroom": [
+		"A little powder-room diplomacy. {player}'s fly requests a private audience.",
+		"{Subject} follows the international symbol for regretting that last drink.",
+		"Some {people} freshen up. {player} renews the lease on {possessive} cologne."
+	],
+	"wash": [
+		"Hands washed. Hopes filthy. Standards under negotiation.",
+		"{player} emerges refreshed, if not substantially improved.",
+		"The mirror asked for {possessive} number. Purely for its therapist."
+	],
+	"rope": [
+		"At last: a line that supports {object}. {player} tests it before committing.",
+		"One hand on the rope. One eye on the trousers. Romance requires preparation.",
+		"{player} takes it slowly. For once, everybody appreciates that."
+	],
+	"up": [
+		"Going up? Finally, a question {player} can answer without exaggerating.",
+		"{Subject} presses the right button. There's a first time for everything.",
+		"The elevator has smooth moves. {player} takes notes."
+	],
+	"down": [
+		"{player} comes down to earth. The elevator does most of the work.",
+		"Going down. {player} wisely lets the elevator finish the sentence.",
+		"{Subject} leaves the upper floors with {possessive} dignity. Small luggage travels well."
+	],
+	"rooftop": [
+		"The air gets cooler. {player}'s opening line has not received the memo.",
+		"A moonlit terrace. {Subject} checks {possessive} collar and lowers {possessive} expectations to charming.",
+		"{finale} has the best view in town. {player} hopes to become part of the scenery."
+	],
+	"garden": [
+		"Moonlight. Fertile soil. {player} promises to keep the conversation organic.",
+		"The garden is blooming. {player} hopes it's contagious.",
+		"Something here knows how to grow without bragging about it."
+	],
+	"taxi": [
+		"'Take me somewhere hot.' The driver politely leaves the heater off.",
+		"{player} slides into the back seat. {Possessive} best move all evening has a seat belt.",
+		"{Subject} asks for a scenic route. The driver points out three divorce attorneys."
+	],
+	"backroom": [
+		"Behind the velvet curtain: less mystery, considerably more feather maintenance.",
+		"{player} slips backstage. {Possessive} collar has been waiting years for this moment.",
+		"{Subject} walks like {subject} belongs. The shoulders are doing most of the acting."
+	],
+	"shop": [
+		"Open all night. {player} admires a business with compatible ambitions.",
+		"A little retail therapy. The wine has a better pickup line than {subject} does.",
+		"{Subject} enters with champagne tastes and convenience-store timing."
+	],
+	"walk": [
+		"{player} puts {possessive} best foot forward. The other one denies any involvement.",
+		"A {person}, a plan, and trousers with absolutely no room for doubt.",
+		"The night is young. {player}'s cologne remembers the original release."
+	]
+}
+
+const LUX_CAPTIONS := {
+	"bar": [
+		"{player} makes an entrance. Their lapels hold the door for two more customers.",
+		"Lefty asks {player} for ID. They hand over a signed eight-by-ten.",
+		"{player} orders a stiff one. Lefty starts polishing a glass. “Oh,” says {player}."
+	],
+	"strip": [
+		"{player} gets a standing ovation. The bar stools are still vibrating.",
+		"Back on the Strip, {player} unbuttons their leisure suit. A taxi flashes its brights.",
+		"{player} checks the phone number on their cuff. Damn. Another dry cleaner."
+	],
+	"bathroom": [
+		"{player} borrows the hand dryer for a wind machine. Three fans gather at the sink.",
+		"{player} checks their fly. It’s been signing autographs without them.",
+		"The mirror lights up. {player} takes requests."
+	],
+	"rope": [
+		"{player} asks for a safety net. They’re handed a pair of fishnets.",
+		"The rope is rated for two adults or one pair of {player}’s platforms.",
+		"{player} takes it slowly. For once, everybody appreciates that."
+	],
+	"up": [
+		"Going up? {player} presses the penthouse button. Their boots are already on six.",
+		"{player} leans on the buttons. Every floor lights up. They still have it.",
+		"The elevator plays a lounge version of {player}’s single. They’d rather take the stairs."
+	],
+	"down": [
+		"{player} comes down to earth. It takes another floor for their hair to land.",
+		"Going down. {player} wisely lets the elevator finish the sentence.",
+		"{player} hits the lobby button. It’s the first thing they’ve turned on in this lift."
+	],
+	"rooftop": [
+		"{player} has played to packed houses. Tonight they’re nervous about an audience of one.",
+		"On the terrace, {player} checks their breath. Then they take a deep one.",
+		"{finale} has the best view in town. {player} offers front-row seats."
+	],
+	"garden": [
+		"Somewhere in the garden a sprinkler wolf-whistles. {player} bows.",
+		"{player} sings to the begonias. Two bloom. One throws its pot.",
+		"The birds have gone to bed. The bees are still asking {player} for tips."
+	],
+	"taxi": [
+		"“Going solo?” asks the driver. “I’m trying to put a duet together,” says {player}.",
+		"{player} slides into the cab. Their flares catch the next one.",
+		"The driver asks {player} to buckle up. They start with the wrong belt."
+	],
+	"backroom": [
+		"The velvet curtain parts for {player}. Professional courtesy.",
+		"{player} slips backstage. Their ruffles are already on the guest list.",
+		"{player} winks at the coat rack. It’s the only thing backstage wearing more than they are."
+	],
+	"shop": [
+		"{player} hits the only place in town that sells hairspray by the gallon.",
+		"{player} has a hit single. The clerk would prefer two fives.",
+		"They came for a quickie. Turns out it’s just the name of the store."
+	],
+	"walk": [
+		"{player} puts their best platform forward. Somewhere below, a sidewalk begs for mercy.",
+		"A star, a plan, and trousers with absolutely no room for doubt.",
+		"{player} is shedding glitter. The vice squad calls it a paper trail."
+	],
+	"wash": [
+		"{player} heads for the exit. The mirror whistles after them.",
+		"{player} emerges refreshed. The mirror needs a cigarette.",
+		"{player} leaves the washroom with their dignity and a yard of two-ply."
+	]
+}
+
+static func _caption_key(from_id: String, to_id: String) -> String:
+	if to_id == "bar": return "bar"
+	if from_id == "bar" and to_id == "street": return "strip"
+	if to_id == "bathroom": return "bathroom"
+	if from_id == "bathroom": return "wash"
+	var mode := mode_for(from_id, to_id)
+	if mode == "rope": return "rope"
+	if mode == "elevator": return "up" if to_id in ["penthouse", "rooftop"] else "down"
+	if to_id in ["rooftop", "garden"]: return to_id
+	if mode == "taxi": return "taxi"
+	if to_id in ["backroom", "shop"]: return to_id
+	return "walk"
+
 static func caption_for(from_id: String, to_id: String, variant: int = 0, player_profile: Dictionary = {}) -> String:
-	var lines: Array = []
-	if to_id == "bar":
-		lines = ["Larry makes an entrance. His cologne has already reserved a table.", "He loosens his collar. The dress code breathes a sigh of relief.", "Lefty's: where the drinks are stiff and the competition is mostly furniture."]
-	elif from_id == "bar" and to_id == "street":
-		lines = ["Larry leaves them wanting more. Specifically, more distance.", "Back on the Strip. His suit is white; his intentions have mood lighting.", "A fresh breeze. At last, someone willing to mess up his hair."]
-	elif to_id == "bathroom":
-		lines = ["A little powder-room diplomacy. Larry's fly requests a private audience.", "He follows the international symbol for regretting that last drink.", "Some men freshen up. Larry renews the lease on his cologne."]
-	elif from_id == "bathroom":
-		lines = ["Hands washed. Hopes filthy. Standards under negotiation.", "Larry emerges refreshed, if not substantially improved.", "The mirror asked for his number. Purely for its therapist."]
-	elif mode_for(from_id, to_id) == "rope":
-		lines = ["At last: a line that supports him. Larry tests it before committing.", "One hand on the rope. One eye on the trousers. Romance requires preparation.", "Larry takes it slowly. For once, everybody appreciates that."]
-	elif mode_for(from_id, to_id) == "elevator":
-		lines = ["Going up? Finally, a question Larry can answer without exaggerating.", "He presses the right button. There's a first time for everything.", "The elevator has smooth moves. Larry takes notes."] if to_id in ["penthouse", "rooftop"] else ["Larry comes down to earth. The elevator does most of the work.", "Going down. Larry wisely lets the elevator finish the sentence.", "He leaves the upper floors with his dignity. Small luggage travels well."]
-	elif to_id == "rooftop":
-		lines = ["The air gets cooler. Larry's opening line has not received the memo.", "A moonlit terrace. He checks his collar and lowers his expectations to charming.", "Eve has the best view in town. Larry hopes to become part of the scenery."]
-	elif to_id == "garden":
-		lines = ["Moonlight. Fertile soil. Larry promises to keep the conversation organic.", "The garden is blooming. Larry hopes it's contagious.", "Something here knows how to grow without bragging about it."]
-	elif mode_for(from_id, to_id) == "taxi":
-		lines = ["'Take me somewhere hot.' The driver politely leaves the heater off.", "Larry slides into the back seat. His best move all evening has a seat belt.", "He asks for a scenic route. The driver points out three divorce attorneys."]
-	elif to_id == "backroom":
-		lines = ["Behind the velvet curtain: less mystery, considerably more feather maintenance.", "Larry slips backstage. His collar has been waiting years for this moment.", "He walks like he belongs. The shoulders are doing most of the acting."]
-	elif to_id == "shop":
-		lines = ["Open all night. Larry admires a business with compatible ambitions.", "A little retail therapy. The wine has a better pickup line than he does.", "He enters with champagne tastes and convenience-store timing."]
-	else:
-		lines = ["Larry puts his best foot forward. The other one denies any involvement.", "A man, a plan, and trousers with absolutely no room for doubt.", "The night is young. Larry's cologne remembers the original release."]
+	var key := _caption_key(from_id, to_id)
+	var lux: bool = player_profile.get("character") == "lux"
+	var lines: Array = LUX_CAPTIONS[key] if lux else CAPTIONS[key]
 	return personalize(lines[posmod(variant, lines.size())], player_profile)
 
 static func personalize(text: String, profile: Dictionary) -> String:
-	var is_lisa: bool = str(profile.get("character", "larry")) == "lisa"
-	var player_name: String = str(profile.get("name", "Lisa" if is_lisa else "Larry"))
-	var orientation: String = str(profile.get("orientation", "bisexual"))
-	var same_gender: bool = orientation in ["homosexual", "homo", "gay"]
-	var host: String = "Eve" if is_lisa == same_gender else "Adam"
-	if profile.has("finale_name"):
-		host = str(profile.finale_name)
-	elif profile.has("finale_partner"):
-		host = str(profile.finale_partner)
-	var result := text.replace("Larry", player_name).replace("Eve", host)
-	if is_lisa:
-		var words := {"He": "She", "he": "she", "His": "Her", "his": "her", "him": "her", "himself": "herself", "men": "women", "man": "woman"}
-		for word in words:
-			var pattern := RegEx.new()
-			pattern.compile("\\b" + word + "\\b")
-			result = pattern.sub(result, words[word], true)
-	return result
+	var lead: Dictionary = PlayerProfile.PRONOUNS.get(profile.get("character"), PlayerProfile.PRONOUNS.larry)
+	return text.format({
+		"player": profile.get("name", PlayerProfile.name_for(profile)),
+		"finale": profile.get("finale_name", profile.get("finale_partner", PlayerProfile.finale_name(profile))),
+		"subject": lead.subject, "Subject": lead.subject.capitalize(),
+		"possessive": lead.possessive, "Possessive": lead.possessive.capitalize(),
+		"object": lead.object, "person": lead.person,
+		"people": {"he":"men", "she":"women", "they":"people"}[lead.subject]
+	})
 
 func play(from_id: String, to_id: String, from_room: Dictionary, to_room: Dictionary, from_texture: Texture2D, to_texture: Texture2D, reduced: bool = false, variant: int = 0, player_profile: Dictionary = {}) -> void:
 	# Replaying the same instance is supported without leaving animation children.
@@ -244,10 +366,10 @@ func _build(from_texture: Texture2D, to_texture: Texture2D, caption: String) -> 
 	_backdrop.paint = _draw_backdrop
 	stage.add_child(_backdrop)
 	actor = Actor.new()
-	actor.role = "lisa" if _player_profile.get("character", "larry") == "lisa" else "larry"
-	actor.gender = "female" if actor.role == "lisa" else "male"
+	actor.role = _player_profile.get("character", "larry")
+	actor.gender = PlayerProfile.gender_for(_player_profile)
 	actor.is_larry = actor.role == "larry"
-	actor.name = "TravelLisa" if actor.role == "lisa" else "TravelLarry"
+	actor.name = "Travel" + PlayerProfile.name_for(_player_profile)
 	actor.set_reduced_motion(reduced_motion)
 	stage.add_child(actor)
 	_foreground = PaintLayer.new()
@@ -434,7 +556,7 @@ func _draw_door(layer: Control, p: float) -> void:
 	var door_color := Color("4a263c") if mode == "door" else Color("244444")
 	layer.draw_rect(Rect2(x - 63, 127, 139, 229), Color(trim, visibility))
 	layer.draw_rect(Rect2(x - 55, 135, 123, 219), Color(INK, visibility))
-	# The hinged panel narrows as Larry opens it; the dark passage remains behind.
+	# The hinged panel narrows as the player opens it.
 	var openness := _ramp(0.18, 0.41, p) if departing else 1.0 - _ramp(0.78, 0.97, p)
 	var panel_width := lerpf(120, 23, openness)
 	layer.draw_colored_polygon(PackedVector2Array([Vector2(x - 54, 136), Vector2(x - 54 + panel_width, 136 + openness * 13), Vector2(x - 54 + panel_width, 354 - openness * 12), Vector2(x - 54, 354)]), Color(door_color, visibility))
@@ -522,6 +644,8 @@ func _draw_foreground(layer: Control) -> void:
 		layer.draw_rect(Rect2(1, 1, 942, 420), Color(0.88, 0.7, 0.46, 0.7), false, 2)
 		return
 	var p := clampf(elapsed / duration, 0.0, 1.0)
+	if actor.role == "lux" and actor.walking and actor.modulate.a > 0.0:
+		_boot_glints(layer)
 	if mode == "taxi" and p < 0.85:
 		_draw_hood(layer, p)
 	elif mode == "elevator":
@@ -536,3 +660,23 @@ func _draw_foreground(layer: Control) -> void:
 	layer.draw_rect(Rect2(0, 0, 944, 10), Color(0.02, 0.02, 0.05, 0.8))
 	layer.draw_rect(Rect2(0, 412, 944, 10), Color(0.02, 0.02, 0.05, 0.8))
 	layer.draw_rect(Rect2(1, 1, 942, 420), Color(0.88, 0.7, 0.46, 0.7), false, 2)
+
+func _boot_glints(layer: Control) -> void:
+	# Two staggered glints, timed to the platform boots' alternating steps.
+	var forward := -1.0 if actor.facing_left else 1.0
+	for i in 2:
+		var t := fposmod(actor.tick * 12.0 / TAU + 0.5 * i, 1.0)
+		var strength := sin(t * PI) * actor.modulate.a
+		if strength < 0.04: continue
+		var offset := Vector2(-forward * (25 + t * 56), -6 - t * (21 + i * 23))
+		var point: Vector2 = actor.position + actor.scale * offset
+		var radius: float = (11 + 3 * i) * strength * actor.scale.y
+		var gold := Color("ffcc59", strength)
+		layer.draw_circle(point, radius * 1.6, Color("ffac46", 0.15 * strength), true, -1, true)
+		layer.draw_set_transform(point, (t - 0.5) * 0.7, Vector2.ONE * radius)
+		layer.draw_colored_polygon(PackedVector2Array([
+			Vector2.UP, Vector2(0.2,-0.2), Vector2(0.8,0), Vector2(0.2,0.2),
+			Vector2.DOWN, Vector2(-0.2,0.2), Vector2(-0.8,0), Vector2(-0.2,-0.2)
+		]), gold)
+		layer.draw_set_transform(Vector2.ZERO)
+		layer.draw_circle(point, radius * 0.24, Color(CREAM, strength), true, -1, true)

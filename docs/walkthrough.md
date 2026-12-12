@@ -8,7 +8,7 @@ Named exits connect rooms; the Neon Strip is the hub, and **City Map** follows u
 
 ## Before the night begins
 
-Choose Larry or Lisa and your orientation (default bisexual). The rooftop host is Eve or Adam; use the displayed name in dialogue and commands. Heterosexual and bisexual Larry end with Eve; homosexual Larry ends with Adam. Heterosexual and bisexual Lisa end with Adam; homosexual Lisa ends with Eve. Below, **Eve** means your selected rooftop host.
+Choose Larry, Lisa or Lux. Bisexual is selected by default. Heterosexual and bisexual Larry end with Eve, and homosexual Larry ends with Adam. Heterosexual and bisexual Lisa end with Adam, and homosexual Lisa ends with Eve. Lux (they/them) can choose women for Eve, men for Adam or bisexual to pick either date. Below, **Eve** means the rooftop date shown on your setup screen. Use that name in dialogue and commands.
 
 The goal is to get laid with that host. Eleven optional flings are available: three city encounters, five bar regulars and three party-game hosts. None substitutes for the rooftop finale. Friendship and postponing the final invitation keep the night open.
 
@@ -27,7 +27,7 @@ The goal is to get laid with that host. Eleven optional flings are available: th
 8. **Go casino** and **take pass**. This complimentary pass admits you to Studio 69.
 9. For the full score, type **play slots** and spin at least once. Each spin costs $5. The repeating payout cycle is $0, $15, $0, $25, so four spins add $20 to your balance.
 10. If your wallet falls below $10, **talk cashier** for a $20 recovery grant. It can be claimed whenever funds fall below the threshold. The entire required shopping list costs $32, against an initial wallet of $80.
-11. **Go street**, then **go disco**. **Talk to Didi**, then **dance**.
+11. **Go street**, then **go disco**. **Talk to Didi**, then **dance**. As Lux, you can choose **Teach Didi the Platform Panic** for this step. Choose **Back to Didi** after the duet to resume the conversation.
 12. **Give ring to Didi**, **give candy to Didi**, and **give flowers to Didi**. She needs these as cabaret props.
 13. Didi shares the stage manager's number. At the disco, **call 555-0987**. The stage manager points you toward the spare rope. You still need a cutting tool. Optionally **talk Didi** again to pass along his dance invitation and hear how the opening is coming together; this adds no required errand or points.
 

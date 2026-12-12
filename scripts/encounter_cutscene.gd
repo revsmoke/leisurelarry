@@ -5,6 +5,7 @@ signal finished
 signal phase_changed
 
 const Actor = preload("res://scripts/actor.gd")
+const PlayerProfile = preload("res://scripts/player_profile.gd")
 const BODY_FONT = preload("res://assets/fonts/Outfit.ttf")
 const TITLE_FONT = preload("res://assets/fonts/SpaceGrotesk.ttf")
 const INK := Color("101323")
@@ -57,7 +58,7 @@ func play(player_profile: Dictionary, invitation: Dictionary, reduced: bool = fa
 	profile = player_profile.duplicate(true)
 	encounter = invitation.duplicate(true)
 	is_finale = bool(encounter.get("finale", false))
-	_player_name = str(profile.get("name", "Lisa" if profile.get("character", "larry") == "lisa" else "Larry"))
+	_player_name = str(profile.get("name", PlayerProfile.name_for(profile)))
 	_partner_name = str(encounter.get("name", encounter.get("partner", "Your date")))
 	_opening_caption = str(encounter.get("invitation", "%s takes your hand. 'Come on in. The wallpaper has seen worse.' The narrator suddenly remembers an appointment." % _partner_name))
 	_aftermath_caption = "%s and %s had sex. A lovely time was had by both. The wallpaper refuses to comment." % [_player_name, _partner_name]
@@ -156,9 +157,9 @@ func _build() -> void:
 	_backdrop.paint = _draw_backdrop
 	stage.add_child(_backdrop)
 	player_actor = Actor.new()
-	player_actor.role = "lisa" if profile.get("character", "larry") == "lisa" else "larry"
+	player_actor.role = profile.get("character", "larry")
 	player_actor.name = "EncounterPlayer"
-	player_actor.gender = "female" if player_actor.role == "lisa" else "male"
+	player_actor.gender = PlayerProfile.gender_for(profile)
 	player_actor.is_larry = player_actor.role == "larry"
 	player_actor.set_reduced_motion(reduced_motion)
 	stage.add_child(player_actor)
@@ -319,7 +320,10 @@ func _update_finale(p: float) -> void:
 			caption_label.text = str(encounter.get("invitation", "%s crosses the terrace. %s is waiting. For once, that ridiculous collar is not the main attraction." % [_player_name, _partner_name]))
 		"together":
 			_phase_label.text = "02  /  THE FEELING IS MUTUAL"
-			caption_label.text = "%s: 'Come here, you magnificent fashion emergency.' The city sparkles. So does your luck." % _partner_name
+			if player_actor.role == "lux":
+				caption_label.text = "“Still looking for a duet?” asks %s. Lux takes their hand. “I was hoping for an encore.”" % _partner_name
+			else:
+				caption_label.text = "%s: 'Come here, you magnificent fashion emergency.' The city sparkles. So does your luck." % _partner_name
 		"privacy":
 			_phase_label.text = "03  /  THE CAMERA EXCUSES ITSELF"
 			caption_label.text = str(encounter.get("interlude", "The curtains close. The narrator waits outside. For the first time tonight, nobody needs a walkthrough."))
@@ -421,7 +425,8 @@ func _draw_finale_foreground(layer: Control) -> void:
 		layer.draw_style_box(_style(INK, GOLD, 12), Rect2(279, 113, 386, 153))
 		layer.draw_string(_title_font, Vector2(295, 155), "DO NOT DISTURB", HORIZONTAL_ALIGNMENT_CENTER, 354, 31, PINK)
 		layer.draw_string(_body_font, Vector2(295, 193), "YES, THAT MEANS YOU, NARRATOR.", HORIZONTAL_ALIGNMENT_CENTER, 354, 16, CREAM)
-		layer.draw_string(_body_font, Vector2(295, 235), "COLLARS LEFT AT THE DOOR", HORIZONTAL_ALIGNMENT_CENTER, 354, 18, GOLD)
+		var sign := "PRIVATE DUET IN PROGRESS" if player_actor.role == "lux" else "COLLARS LEFT AT THE DOOR"
+		layer.draw_string(_body_font, Vector2(295, 235), sign, HORIZONTAL_ALIGNMENT_CENTER, 354, 18, GOLD)
 	if phase in ["together", "sunrise"] and curtain < 0.08:
 		# A tiny linked-hand gesture, never an intimate or sexual action.
 		layer.draw_line(player_actor.position + Vector2(38, -60), partner_actor.position + Vector2(-38, -60), Color("dca483"), 6)

@@ -86,7 +86,7 @@ func _run() -> void:
 	app = TestApp.new()
 	root.add_child(app)
 	app.size = root.size
-	for role in ["larry","lisa"]:
+	for role in ["larry","lisa","lux"]:
 		_open(role, false)
 		check(table.is_processing(),"Timed game drives meter")
 		table._process(0.5)

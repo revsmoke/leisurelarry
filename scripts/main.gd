@@ -2,6 +2,8 @@ extends Control
 
 const SoundEffects = preload("res://scripts/sound_effects.gd")
 const GameState = preload("res://scripts/game_state.gd")
+const PlayerProfile = preload("res://scripts/player_profile.gd")
+const DressingRoom = preload("res://scripts/dressing_room.gd")
 const Actor = preload("res://scripts/actor.gd")
 const WorldEffects = preload("res://scripts/world_effects.gd")
 const QABridge = preload("res://scripts/qa_bridge.gd")
@@ -123,6 +125,7 @@ func _set_pockets(open: bool) -> void:
 	_refresh_companion()
 
 var draft_character := "larry"
+var draft_finale := "eve"
 var draft_orientation := "bisexual"
 
 func _qa_enabled() -> bool:
@@ -503,6 +506,7 @@ func _render() -> void:
 		return
 	logo_label.text = game.player_name().to_upper()
 	larry.role = str(game.profile.character)
+	larry.is_larry = larry.role == "larry"
 	larry.gender = game.player_gender()
 	larry.queue_redraw()
 	var room: Dictionary = game.get_room()
@@ -718,7 +722,8 @@ func _queue_hotspot_layout() -> void:
 func _layout_hotspots() -> void:
 	hotspot_layout_queued = false
 	if not is_instance_valid(hotspots) or not is_instance_valid(actors): return
-	var obstacles: Array[Rect2] = [Rect2(larry.position - Vector2(45,166), Vector2(90,73))]
+	var hairline := 186 if larry.role == "lux" else 166
+	var obstacles: Array[Rect2] = [Rect2(larry.position - Vector2(45,hairline), Vector2(90,hairline-93))]
 	var subjects: Dictionary = {}
 	for actor in actors.get_children():
 		var bounds: Rect2 = actor.get_transform() * actor.label_obstacle()
@@ -796,12 +801,16 @@ func _hotspot_click(h: Dictionary) -> void:
 	if origin != game.room:
 		_present_travel(origin, result)
 		return
-	if h.id in ["dancer", "dancefloor"] and verb == "use" and selected_item.is_empty() and game.flags.get("danced", false):
-		_play_dance()
+	var dancing: bool = h.id in ["dancer", "dancefloor"] and verb == "use" and selected_item.is_empty() and game.flags.get("danced", false)
+	var encore: bool = dancing and game.profile.character == "lux" and game.flags.get("dance_platform", false)
+	if dancing and not encore: _play_dance()
 	_say(str(h.get("label", "THE NARRATOR")).to_upper() if verb == "talk" else "THE NARRATOR", result)
 	_render()
 	if is_cinematic(): return
 	_autosave()
+	if encore:
+		_platform_panic()
+		return
 	if selected_item.is_empty() and (verb == "talk" or (verb == "use" and (h.id == "phone" or GameState.BarRegulars.IDS.has(h.id) or GameState.PartyHosts.IDS.has(h.id)))):
 		_conversation(str(h.id))
 
@@ -868,7 +877,7 @@ func is_cinematic() -> bool:
 	return is_travelling() or is_instance_valid(encounter_cutscene)
 
 func _visual_profile() -> Dictionary:
-	return {"character": game.profile.character, "orientation": game.profile.orientation, "name": game.player_name(), "gender": game.player_gender(), "finale_name": game.finale_name(), "finale_gender": game.finale_gender()}
+	return game.profile.merged({"name": game.player_name(), "gender": game.player_gender(), "finale_name": game.finale_name(), "finale_gender": game.finale_gender()})
 
 func _present_encounter(encounter: Dictionary, persist: bool = true) -> void:
 	if is_cinematic(): return
@@ -1021,6 +1030,11 @@ func _command(text: String) -> void:
 		_set_verb("use")
 		_hotspot_click(game.get_hotspot("taxi"))
 		return
+	if normalized == "choose dance_platform":
+		parser.clear()
+		parser.release_focus()
+		_choose_dialogue("dance_platform")
+		return
 	var offer_target := ""
 	if normalized.begins_with("use "):
 		var party_target: String = game._resolve_target(normalized.substr(4))
@@ -1054,8 +1068,6 @@ func _command(text: String) -> void:
 		_present_travel(origin, result, "> " + text.to_upper())
 		return
 	_say("> " + text.to_upper(), result)
-	if game.room == "disco" and normalized in ["dance", "dance with didi", "use dance floor", "use floor", "use dancefloor", "use didi"] and game.flags.get("danced", false):
-		_play_dance()
 	parser.clear()
 	parser.release_focus()
 	_render()
@@ -1349,11 +1361,12 @@ func _character_setup(can_cancel: bool = true, keep_draft: bool = false, return_
 	if not keep_draft:
 		draft_character = "larry"
 		draft_orientation = "bisexual"
+		draft_finale = "eve"
 	setup_open = false
-	var p := _modal_base("Dress for trouble.", "LOST WAGES    /    ONE NIGHT    /    ONE GLORIOUSLY BAD IDEA", 820)
+	var p := _modal_base("Dress for trouble.", "THE MISSION IS TO GET LAID.    THE OBSTACLE IS YOU.", 930, 1040)
 	var drive := TextureRect.new()
-	drive.texture = load("res://assets/night_drive.png")
 	drive.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	drive.texture = load("res://assets/night_drive.png")
 	drive.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	drive.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	drive.modulate = Color(0.72,0.64,0.84)
@@ -1363,53 +1376,79 @@ func _character_setup(can_cancel: bool = true, keep_draft: bool = false, return_
 	setup_return_to_resume = resume_on_cancel
 	for child in p.get_children():
 		if child is Button and child.text == "×": child.visible = can_cancel
-	var intro := _label(p, "The mission: get laid. The obstacle: you.", Rect2(34, 134, 732, 72), 23)
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label(p, "Choose your suit and orientation, then start your evening.", Rect2(34, 182, 732, 32), 18, MUTED)
-	for i in range(2):
-		var character: String = ["larry", "lisa"][i]
-		var x := 34.0 + i * 374.0
-		var portrait := _panel(p, Rect2(x, 224, 358, 214), Color("1d2541") if i == 0 else Color("351a3b"), MINT if draft_character == character else EDGE, 17)
-		portrait.clip_contents = true
-		var preview := Actor.new()
-		preview.role = character
-		preview.gender = "male" if character == "larry" else "female"
-		preview.position = Vector2(66, 211)
-		preview.scale = Vector2.ONE * 1.23
-		portrait.add_child(preview)
-		_label(p, "Larry" if i == 0 else "Lisa · Melisa", Rect2(x+140,242,204,46), 30, MINT if i == 0 else PINK)
-		var bio := "He / him\nCollar first. Brain later." if i == 0 else "She / her\nSame suit. Bigger plans."
-		var description := _label(p, bio, Rect2(x + 140, 284, 202, 88), 18)
-		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var pick := _button(p, ("✓ " if draft_character == character else "") + "Play as " + character.capitalize(), Rect2(x + 135, 371, 205, 48), _select_character.bind(character), draft_character == character)
-		portrait.mouse_filter = Control.MOUSE_FILTER_STOP
-		portrait.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		portrait.gui_input.connect(func(event: InputEvent):
-			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-				pick.pressed.emit()
-		)
-	_label(p, "WHO TURNS YOUR HEAD?", Rect2(34, 458, 732, 28), 15, PINK)
-	var orientations := ["heterosexual", "homosexual", "bisexual"]
-	for i in range(3):
-		var orientation: String = orientations[i]
-		_button(p, ("✓ " if draft_orientation == orientation else "") + orientation.capitalize(), Rect2(34 + i * 249, 499, 234, 52), _select_orientation.bind(orientation), draft_orientation == orientation)
-		_label(p, ["Opposite gender", "Same gender", "Both genders"][i], Rect2(34 + i * 249, 561, 234, 28), 17, MUTED)
-	var gender := "male" if draft_character == "larry" else "female"
-	var target_gender := gender if draft_orientation == "homosexual" else ("female" if gender == "male" else "male")
-	var target := "Eve" if target_gender == "female" else "Adam"
-	var summary := _label(p, "Tonight's dream date: %s.\nFlings follow your orientation. Every character is an adult." % target, Rect2(34, 611, 732, 94), 19)
-	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var start := _button(p, "Start evening as " + draft_character.capitalize(), Rect2(34, 728, 732 if not can_cancel else 470, 54), _new_game, true)
-	if can_cancel: _button(p, "Keep this evening", Rect2(524, 728, 242, 54), _close_modal)
+	for i in PlayerProfile.LEADS.size():
+		_dressing_room(p, i)
+	_label(p, "WHO TURNS YOUR HEAD?", Rect2(34, 550, 970, 34), 18, PINK)
+	var lux := draft_character == "lux"
+	var choices := PlayerProfile.LUX if lux else PlayerProfile.CLASSIC
+	var hints := ["Eve on the roof", "Adam on the roof", "Pick your rooftop date"] if lux else ["Opposite gender", "Same gender", "Women and men"]
+	for i in choices.size():
+		var option: String = choices[i]
+		var selected := draft_orientation == option
+		var x := 34 + i * 329
+		var pick := _button(p, ("✓ " if selected else "") + option.capitalize(), Rect2(x, 594, 314, 54), _select_orientation.bind(option), selected)
+		pick.add_theme_font_size_override("font_size", 21)
+		_label(p, hints[i], Rect2(x, 657, 314, 36), 18, MUTED).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var draft := PlayerProfile.make(draft_character, draft_orientation, draft_finale)
+	var choose_date := lux and draft_orientation == "bisexual"
+	_panel(p,Rect2(34,704,972,104),Color("251d3f"),EDGE,14)
+	_label(p, "Tonight's dream date: " + PlayerProfile.finale_name(draft), Rect2(57,717,465,43), 26, CREAM)
+	var tagline := "Flirt with women and men. Choose your date here." if choose_date else "Flings are optional. Everyone you meet is an adult."
+	_label(p, tagline, Rect2(57,764,498,36), 18, MUTED)
+	if choose_date:
+		for i in 2:
+			var date: String = ["eve","adam"][i]
+			var selected := draft_finale == date
+			var pick := _button(p, ("✓ " if selected else "") + date.capitalize(), Rect2(574+206*i,725,190,62), _select_finale.bind(date), selected)
+			pick.add_theme_font_size_override("font_size", 22)
+	var start := _button(p, "Start evening as " + draft_character.capitalize(), Rect2(34,833,972 if not can_cancel else 668,63), _new_game, true)
+	start.add_theme_font_size_override("font_size",24)
+	if can_cancel: _button(p, "Keep this evening", Rect2(718,833,288,63), _close_modal)
 	start.grab_focus()
 	_refresh_companion()
 
+func _dressing_room(p: Control, i: int) -> void:
+	var character: String = PlayerProfile.LEADS[i]
+	var chosen := draft_character == character
+	var stage := DressingRoom.new()
+	var frame := _panel(p, Rect2(34 + 329*i,121,314,411), Color(stage.PALETTES[character][2]), EDGE, 18)
+	frame.clip_contents = true
+	frame.name = "Suit" + character.capitalize()
+	frame.add_child(stage)
+	stage.setup(character, chosen, reduced_motion)
+	var border := _style(stage.base,stage.tint if chosen else EDGE,18)
+	if chosen: border.set_border_width_all(3)
+	frame.add_theme_stylebox_override("panel",border)
+	var title := _label(frame, character.capitalize(), Rect2(20,266,138,52), 33, stage.tint)
+	title.add_theme_font_override("font",display_font)
+	var pronouns: Dictionary = PlayerProfile.PRONOUNS[character]
+	var pronoun_text: String = pronouns.subject.capitalize() + "/" + pronouns.object
+	_label(frame,pronoun_text,Rect2(155,278,138,38),21).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var quip: String = ["Collar first. Brain later.", "Melisa, if you’re her mother.", "High heels. Low intentions."][i]
+	_label(frame,quip,Rect2(20,314,288,34),18,MUTED)
+	var pick := _button(frame, ("✓ " if chosen else "") + "Play as " + character.capitalize(), Rect2(16,352,282,45), _select_character.bind(character), chosen)
+	pick.add_theme_font_size_override("font_size",19)
+	frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	frame.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if not reduced_motion: frame.mouse_entered.connect(stage.model.hover_react)
+	frame.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			pick.pressed.emit()
+	)
+
 func _select_character(character: String) -> void:
+	# Only the bisexual choice means the same thing across both sets of buttons.
+	if (character == "lux") != (draft_character == "lux"): draft_orientation = "bisexual"
 	draft_character = character
 	_character_setup(setup_can_cancel, true)
 
 func _select_orientation(orientation: String) -> void:
 	draft_orientation = orientation
+	if orientation in ["women","men"]: draft_finale = "eve" if orientation == "women" else "adam"
+	_character_setup(setup_can_cancel, true)
+
+func _select_finale(date: String) -> void:
+	draft_finale = date
 	_character_setup(setup_can_cancel, true)
 
 func _new_game() -> void:
@@ -1417,7 +1456,7 @@ func _new_game() -> void:
 	setup_open = false
 	_close_modal()
 	game.new_game()
-	game.configure_profile(draft_character, draft_orientation)
+	game.configure_profile(draft_character, draft_orientation, draft_finale)
 	transcript.clear()
 	travel_variants.clear()
 	inventory_snapshot.clear()
@@ -1429,7 +1468,10 @@ func _new_game() -> void:
 	current_render_room = ""
 	_set_verb("look")
 	_render()
-	_say("THE NARRATOR", "Welcome, %s. Tonight's mission: get laid with %s. A few willing detours are available along the way. Lefty's is open, your collar is enormous, and your standards are wearing platform shoes." % [game.player_name(), game.finale_name()])
+	if draft_character == "lux":
+		_say("THE NARRATOR", "Lux strides onto the Strip. They’ve got eighty bucks, a lavender leisure suit and one ambition — get laid with {finale}. Their platform boots have already made it to second base with the pavement.")
+	else:
+		_say("THE NARRATOR", "Welcome, %s. Tonight's mission: get laid with %s. A few willing detours are available along the way. Lefty's is open, your collar is enormous, and your standards are wearing platform shoes." % [game.player_name(), game.finale_name()])
 	_autosave()
 
 func _open_sunrise() -> void:
@@ -1707,14 +1749,34 @@ func _conversation(target: String) -> void:
 func _choose_dialogue(id: String) -> void:
 	if is_cinematic(): return
 	_close_modal()
+	var duet: bool = id == "dance_platform" and not game.flags.get("danced",false)
 	var response: String = game.choose_dialogue(id)
 	_say("THE CONVERSATION", response)
-	if id.begins_with("dance_"): _play_dance()
+	if id.begins_with("dance_") and id != "dance_platform": _play_dance()
 	if id in ["show_next", "show_start", "rehearsal_correct"]: _cue("punchline")
 	_render()
 	if is_cinematic(): return
 	_autosave()
-	_conversation(game.get_dialogue_target())
+	if duet and game.flags.get("dance_platform",false):
+		_platform_panic()
+	else:
+		_conversation(game.get_dialogue_target())
+
+func _platform_panic() -> void:
+	var p := _modal_base("The Platform Panic", "STUDIO 69    /    LUX & DIDI    /    LIVE ON THE FLOOR", 844, 1024)
+	var duet := preload("res://scripts/platform_panic.gd").new()
+	duet.name = "Duet"
+	duet.position = Vector2(32,122)
+	p.add_child(duet)
+	duet.setup(reduced_motion)
+	var lines := _label(p, last_message, Rect2(34,577,956,158), 20)
+	lines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lines.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if not reduced_motion:
+		_button(p, "Dance it again", Rect2(34,750,346,60), duet.replay)
+	var left := 34 if reduced_motion else 398
+	_button(p, "Back to Didi", Rect2(left,750,990-left,60), _conversation.bind("dancer"), true).grab_focus()
+	_refresh_companion()
 
 func _transcript() -> void:
 	if is_cinematic(): return

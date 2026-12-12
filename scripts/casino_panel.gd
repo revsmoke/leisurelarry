@@ -366,7 +366,7 @@ func spin_slots() -> String:
 		return _publish("A spin costs $5. The casino cashier can help a wallet below $10.")
 	slot_pending = true
 	_slot_elapsed = 0
-	_result_label.text = "The reels spin. Larry practices his winning expression."
+	_result_label.text = state.present("The reels spin. {player} practices {player_possessive} winning expression.")
 	_refresh()
 	set_process(true)
 	return "Spinning."

@@ -2,6 +2,7 @@ extends Control
 ## State-driven stage dressing over the painted room, below actors and labels.
 ## Clean background plates remove baked props; the code owns every collectible layer.
 ## Draw at the soil line, keeping the planter label above the planting bed.
+const PlayerProfile = preload("res://scripts/player_profile.gd")
 const PLANTER_ANCHOR := Vector2(560, 294)
 const GROW_SECONDS := 1.1
 const PROP_ROOMS := ["bar", "bathroom", "backroom", "casino", "disco", "alley", "hotel", "balcony", "garden", "penthouse", "rooftop"]
@@ -343,7 +344,7 @@ func _draw_disco(props: Dictionary) -> void:
 		for x in range(327, 761, 42):
 			draw_rect(Rect2(x, 439, 13, 8), color)
 		var show_text := "DIDI PRESENTS • THE ACCOUNTANTS OF DESIRE"
-		if state.get("show_completed", false): show_text = "ENCORE! • THANK YOU, " + str(player_profile.get("name", "Lisa" if player_profile.get("character", "larry") == "lisa" else "Larry")).to_upper()
+		if state.get("show_completed", false): show_text = "ENCORE! • THANK YOU, " + str(player_profile.get("name", PlayerProfile.name_for(player_profile))).to_upper()
 		_plate(Rect2(303, 101, 394, 29), show_text, color)
 		if state.get("gift_ring", false):
 			draw_arc(Vector2(640, 376), 13, 0.0, TAU, 16, BRASS, 5)

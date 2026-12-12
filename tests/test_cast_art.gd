@@ -28,7 +28,10 @@ func _run() -> void:
 	for id in Art.LOOKS.keys() + ["party_player"]:
 		var dual_cast: bool = id.begins_with("party_") or id.begins_with("bar_") or id.ends_with("_date")
 		var fixed_gender := "female" if id in ["dancer","lisa","eve","receptionist"] else "male"
-		for gender in ["male","female"] if dual_cast else [fixed_gender]:
+		var genders := ["male","female"] if dual_cast else [fixed_gender]
+		if id == "lux": genders = ["nonbinary"]
+		if id == "party_player": genders.append("nonbinary")
+		for gender in genders:
 			var actor := Actor.new()
 			actor.role = "romance_guest" if id.ends_with("_date") else id
 			actor.set_meta("hotspot_id", id)
@@ -45,6 +48,15 @@ func _run() -> void:
 	for actor in cast: stage.add_child(actor)
 	await process_frame
 	var idle := await capture("idle")
+	var leads := cast.filter(func(actor): return actor.role in ["larry","lisa","lux"])
+	check(leads.size() == 3, "Three playable leads on the cast sheet")
+	var costumes := {}
+	for i in cast.size():
+		if cast[i].role == "party_player" or cast[i] in leads:
+			check(not costumes.has(idle[i]),"Distinct street and party costume for " + cast[i].art.role)
+			costumes[idle[i]] = true
+			if cast[i].gender == "nonbinary":
+				check(cast[i].art.role == "lux","Lux keeps their identity in both outfits")
 	for sample in 3:
 		for actor in cast:
 			actor.hover_react()
@@ -80,12 +92,28 @@ func _run() -> void:
 	var restored := await capture("restored")
 	check(restored == idle, "All gestures expire to the original neutral artwork")
 	for step in [0.0,0.125,0.25,0.375]:
-		for actor in [cast[0],cast[1]]:
+		for actor in leads:
 			actor.tick = step
 			actor.walking = true
 			actor.set_process(false)
 		var striding := await capture("walking")
-		check(striding[0] != idle[0] and striding[1] != idle[1], "Both protagonists take a visible step")
+		for actor in leads:
+			var i := cast.find(actor)
+			check(striding[i] != idle[i], "%s takes a visible step" % actor.role)
+	for actor in leads:
+		actor.walking = false
+		actor.facing_left = true
+	var mirrored := await capture("mirrored")
+	for style in ["confident","careful","copy"]:
+		for actor in leads:
+			actor.set_dance_style(style)
+			actor.dance()
+			actor._process(0.16)
+			actor.set_process(false)
+		var dancing := await capture(style)
+		for actor in leads:
+			var i := cast.find(actor)
+			check(dancing[i] != mirrored[i], "%s can dance in the %s style" % [actor.role, style])
 	print("Native cast rendering: %d checks, %d failures, %d actors" % [checks,failures,cast.size()])
 	quit(0 if failures == 0 else 1)
 

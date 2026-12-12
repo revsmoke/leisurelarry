@@ -10,7 +10,7 @@ The first launch shows one adults-only content notice before setup or resume. Di
 
 ## What the adaptation keeps
 
-The player explores a ridiculous nightlife district in a conspicuously optimistic white suit. A knowing narrator turns observation, failure, and improbable object combinations into comedy. The city is small enough to learn, but early discoveries become useful several locations later.
+The player explores a ridiculous nightlife district in a conspicuously optimistic leisure suit. A knowing narrator turns observation, failure, and improbable object combinations into comedy. The city is small enough to learn, but early discoveries become useful several locations later.
 
 The route retains the predecessor's recognizable chain: drink for remote, bathroom password, television distraction, candy, casino pass, disco gifts and dance, telephone clue, wine for knife, rope and window access, hotel gate, seeds plus water, and an apple at the rooftop finale. These are adapted dependencies with newly written dialogue and motivation. The character, white-suit silhouette, narrator and illustrated-room presentation evoke Larry; BELLYBUTTON, channel six, 555-0987 and the grown-apple puzzle follow the supplied Softporn route.
 
@@ -51,7 +51,9 @@ The narrative tracks an action count but does not simulate an expiring night. Th
 
 ## Identity, attraction and optional encounters
 
-Players choose Larry (male) or Lisa/Melisa (female), and heterosexual, homosexual or bisexual orientation, default bisexual. Attraction follows opposite/same/both genders. The finale is Eve (female) or Adam (male), with an opposite-gender finale for bisexual characters. Identity affects names, pronouns, NPC presentation, travel, narration and saved data; it does not change difficulty, rewards or competence.
+The dressing room offers Larry (he/him), Lisa or Melisa (she/her) and Lux (they/them). All three default to bisexual. Larry and Lisa keep their original opposite, same or mixed cast rules, including the opposite-gender rooftop date for their bisexual evenings. Nonbinary Lux can choose women and Eve, men and Adam, or a mixed cast with a separate choice of rooftop date. The version 3 save stores that date in the Lux profile. Classic profiles keep their existing shape.
+
+Lux has a hand-drawn glam wardrobe, a distinct travel script and a dance with Didi at Studio 69. The Platform Panic earns the same one-time dance milestone as the other dances. The player can leave the performance immediately, replay it or watch a still pose with reduced motion. Identity affects presentation and casting. All three leads can earn the same score and pursue every quest.
 
 Three optional NPCs elsewhere in the city occupy existing rooms: a backstage costumier, casino magician and garden photographer. Each has a visible clue and two proposed solutions, followed by a separate flirtation and invitation. Wrong answers and declining are recoverable. Helping does not silently start an encounter. Bisexual characters meet both genders; other configurations have a compatible cast. A completed encounter adds a journal memory, never repeatable points or money. These authored surprise meetings are stable within an evening, not randomly rerolled on each visit.
 

@@ -3,6 +3,7 @@ extends RefCounted
 ## native resolution once, then reuse it through a whole gesture or walk.
 const Bar = preload("res://scripts/bar_actor_art.gd")
 const Party = preload("res://scripts/party_actor_art.gd")
+const Lux = preload("res://scripts/lux_art.gd")
 const INK := "#211632"
 const CREAM := "#fff7df"
 const GOLD := "#ffcc50"
@@ -12,6 +13,7 @@ const LOOKS := {
 	# Hair, jacket, shirt, trousers. The hair defines the character even in a robe.
 	"larry": ["231931", "fffaed", "14c6c6", "fff8de"],
 	"lisa": ["9b374b", "fffaed", "ef3586", "fff8de"],
+	"lux": ["f6602c", "b99bff", "1ed4c9", "bca1ff"],
 	"adam": ["693433", "06afa8", "fdf9d6", "3c3d5f"],
 	"eve": ["862343", "fa397a", "ff7b98", "ff4479"],
 	"dancer": ["fdac44", "21dbcd", "153354", "175085"],
@@ -65,7 +67,8 @@ func configure(actor: Control) -> void:
 	loss = clampi(actor.party_loss, 0, 3)
 	role = actor.role
 	if role == "romance_guest" and LOOKS.has(guest): role = guest
-	if role == "party_player": role = "lisa" if actor.gender == "female" else "larry"
+	if role == "party_player":
+		role = {"female":"lisa", "nonbinary":"lux"}.get(actor.gender,"larry")
 	female = actor.gender == "female" or role in ["lisa", "dancer", "eve", "receptionist"]
 	broad = role in ["bar_round", "bar_biker", "bouncer"]
 	gown = female and role in ["eve", "dancer", "bar_curls", "romance_guest", "casino_date", "lounge_date", "receptionist"]
@@ -75,8 +78,8 @@ func configure(actor: Control) -> void:
 	suit = "#" + look[1]
 	shirt = "#" + look[2]
 	pants = "#" + look[3]
-	if party and role in ["lisa", "larry"] and loss >= 2: suit = shirt
-	if robe: suit = Party.robe_color(role)
+	if party and role in ["lisa", "larry", "lux"] and loss >= 2: suit = shirt
+	if robe: suit = Lux.SILK if role == "lux" else Party.robe_color(role)
 	skin = "#" + actor.skin.lerp(Color("ffd6ac"), 0.25).to_html(false)
 	amber = tint(skin, "#a4213d", 0.44)
 	_base = "%s-%s-%s" % [role, female, skin]
@@ -184,6 +187,7 @@ func _cap() -> bool:
 
 func _head(actor: Control) -> String:
 	var pose: Dictionary = actor.gesture_pose
+	if role == "lux": return Lux.head(self,pose)
 	var larry := role == "larry"
 	var round_face := role in ["bar_round","bar_biker","patron","bouncer","bartender"]
 	var front := "url(#face)"
@@ -309,6 +313,7 @@ func _hair() -> String:
 	return art
 
 func _leg(crossed: bool) -> String:
+	if role == "lux": return Lux.flare(self)
 	var fabric := "url(#cloth)"
 	var art := ""
 	if seated:
@@ -337,7 +342,8 @@ func _arm() -> String:
 	art += path("M-4 35Q1 32 7 35Q15 40 10 47Q6 52 -2 48Q-8 47 -7 42Q-10 39 -4 35Z","url(#face)",2)
 	art += line("M-4 44Q-5 40 0 41L3 43",amber,1.4)
 	if not bare:
-		art += path("M-7 30L10 28L10 36L-7 38Z",light(suit),2.0) + dot(6,33,2.5,2.5,GOLD,1.0)
+		if role == "lux" and loss < 2: art += Lux.sleeve(self)
+		else: art += path("M-7 30L10 28L10 36L-7 38Z",light(suit),2.0) + dot(6,33,2.5,2.5,GOLD,1.0)
 	elif rolled or gown:
 		var sleeve := CREAM if role in ["party_shark","bartender"] else "url(#fabric)"
 		art += path("M-9 -1Q-5 -13 7 -6Q11 -4 12 12L-10 15Z",sleeve,2.4)
@@ -349,6 +355,7 @@ func _arm() -> String:
 	return art
 
 func _coat() -> String:
+	if role == "lux" and not robe: return Lux.jacket(self)
 	var body := "M-22 -92 Q0 -105 22 -92L18 -74L25 -47Q1 -43 -24 -47L-19 -74Z"
 	if role == "bar_round" or role == "patron":
 		body = "M-20 -93Q0 -104 20 -93Q38 -66 25 -49Q0 -39 -24 -48Q-35 -68 -20 -93Z"

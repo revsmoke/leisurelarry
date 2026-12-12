@@ -1,4 +1,5 @@
 extends RefCounted
+const PlayerProfile = preload("res://scripts/player_profile.gd")
 ## Authored optional stories. Randomness chooses an evening, never a rule or consent.
 ## This module owns the whole saved bar night; GameState owns location and money.
 const IDS := ["bar_kit", "bar_rox", "bar_bo", "bar_jazz", "bar_red"]
@@ -92,10 +93,7 @@ static func _integer(value: Variant, low: int, high: int) -> bool:
 
 func actor_profile(id: String, profile: Dictionary) -> Dictionary:
 	var i := IDS.find(id)
-	var player_gender := "female" if profile.character == "lisa" else "male"
-	var gender: String = ["male", "female", "male", "female", "male"][i]
-	if profile.orientation == "homosexual": gender = player_gender
-	elif profile.orientation == "heterosexual": gender = "male" if player_gender == "female" else "female"
+	var gender := PlayerProfile.cast_gender(profile, ["male", "female", "male", "female", "male"][i])
 	return {"name": NAMES[i][0 if gender == "male" else 1], "gender": gender, "role": ROLES[i], "occupation": JOBS[i], "skin": "a8673d" if i == 3 else "dca483", "adult": true}
 
 func hotspots(profile: Dictionary) -> Array:

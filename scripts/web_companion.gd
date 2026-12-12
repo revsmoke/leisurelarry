@@ -126,6 +126,8 @@ func refresh() -> void:
 	_snapshot = {"revision": revision, "room": app.room_title.text, "status": app.money_label.text + " · " + app.score_label.text + " · " + app.status.text, "objective": app.objective_text.text, "selection": app.selected_label.text, "dialogue": line, "overlay": overlay, "buttons": buttons, "ranges": ranges, "transcript": _transcript.duplicate()}
 	if app.get("age_pending") == true:
 		_snapshot.merge({"room": "Last Call in Lost Wages", "status": "", "objective": "Read the content notice.", "selection": "", "dialogue": "", "transcript": []}, true)
+	elif app.get("setup_open") == true:
+		_snapshot.merge({"room": "Choose your evening", "status": "", "objective": "Pick a suit, choose who turns your head and start your evening.", "selection": "", "dialogue": "", "transcript": []}, true)
 	if _window != null:
 		_window.__larryCompanionRender(JSON.stringify(_snapshot))
 
@@ -139,10 +141,11 @@ func _collect_controls(node: Node, buttons: Array, ranges: Array, keys: Dictiona
 			elif text == "?": text = "Help"
 			elif text == "H": text = "Toggle scene labels"
 			if text.is_empty() or text == "+": text = str(child.get_meta("accessible_label", child.tooltip_text))
-			var occurrence := int(keys.get(text, 0))
-			keys[text] = occurrence + 1
+			var focus_key := text.trim_prefix("✓ ")
+			var occurrence := int(keys.get(focus_key, 0))
+			keys[focus_key] = occurrence + 1
 			var id := "button_%d" % child.get_instance_id()
-			buttons.append({"id": id, "text": text, "hint": child.tooltip_text, "disabled": child.disabled, "focus": "%s_%d" % [text, occurrence]})
+			buttons.append({"id": id, "text": text, "hint": child.tooltip_text, "disabled": child.disabled, "focus": "%s_%d" % [focus_key, occurrence]})
 			_actions[id] = weakref(child)
 		elif child is Slider:
 			var text: String = child.tooltip_text if not child.tooltip_text.is_empty() else "Volume"

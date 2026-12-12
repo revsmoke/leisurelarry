@@ -1,4 +1,5 @@
 extends RefCounted
+const PlayerProfile = preload("res://scripts/player_profile.gd")
 ## Presentation and invitation copy for the city's three adult party hosts.
 ## Party rules, round state and saves belong to the deterministic game model.
 
@@ -15,11 +16,7 @@ static func mode_for(id: String) -> String:
 static func actor_profile(id: String, profile: Dictionary) -> Dictionary:
 	var index := IDS.find(id)
 	if index < 0: return {}
-	var player_gender := "female" if profile.get("character", "larry") == "lisa" else "male"
-	var gender: String = ["male", "female", "male"][index]
-	match profile.get("orientation", "bisexual"):
-		"heterosexual": gender = "male" if player_gender == "female" else "female"
-		"homosexual": gender = player_gender
+	var gender := PlayerProfile.cast_gender(profile, ["male", "female", "male"][index])
 	return {"name": NAMES[index][0 if gender == "male" else 1], "gender": gender, "role": id, "skin": ["dca483", "a86c48", "cf936f"][index], "adult": true, "occupation": JOBS[index]}
 
 static func hotspots(room: String, profile: Dictionary) -> Array:

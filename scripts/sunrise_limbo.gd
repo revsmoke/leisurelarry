@@ -73,6 +73,8 @@ class Dipper extends Actor:
 			draw_set_transform(foot + Vector2(5,0), -0.03, Vector2(1.45,0.54))
 			draw_circle(Vector2.ZERO, 10, Color(Art.INK), true, -1, true)
 			draw_line(Vector2(4,-5), Vector2(8,-2), Color("947ca8"), 2, true)
+			if role == "lux":
+				draw_line(Vector2(-8,4), Vector2(8,4), Color("ffcd52"), 4, true)
 		var upper := Transform2D(-1.56 * bend, waist).translated_local(Vector2(0,50))
 		var coat := upper.scaled_local(Vector2(0.9 if art.female else 1,1))
 		art._layer(self,"coat",Rect2(-40,-115,80,109),coat,"street")

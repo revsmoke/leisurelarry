@@ -5,6 +5,7 @@ signal interaction_started(target: String, action: String)
 ## Every irreversible trade has a renewable source or a permanent reward.
 
 const SAVE_VERSION := 3
+const PlayerProfile = preload("res://scripts/player_profile.gd")
 const BarRegulars = preload("res://scripts/bar_regulars.gd")
 const PartyHosts = preload("res://scripts/party_hosts.gd")
 const Midnight = preload("res://scripts/midnight.gd")
@@ -37,10 +38,10 @@ const DATE_ROOMS := {"lounge_date": "backroom", "casino_date": "casino", "garden
 const DATE_CLUES := {"lounge_date": "screen_tag", "casino_date": "lucky_napkin", "garden_date": "lantern_card"}
 
 
-func configure_profile(character: String, orientation: String) -> void:
+func configure_profile(character: String, orientation: String, finale := "eve") -> void:
 	# Profiles are chosen only for a fresh evening, never midway through a relationship.
 	if turns != 0 or not flags.is_empty() or completed: return
-	profile = {"character": character if character in ["larry", "lisa"] else "larry", "orientation": orientation if orientation in ["bisexual", "heterosexual", "homosexual"] else "bisexual"}
+	profile = PlayerProfile.make(character, orientation, finale)
 	_refresh_profile_content()
 	journal.assign([present("Get laid with {finale} before sunrise. Meet people, solve their predicaments, and try not to let your collar arrive first. Optional flings are detours, not the final goal.")])
 
@@ -52,24 +53,33 @@ func _refresh_profile_content() -> void:
 
 
 func player_name() -> String:
-	return "Lisa" if profile.character == "lisa" else "Larry"
+	return PlayerProfile.name_for(profile)
 
 
 func player_gender() -> String:
-	return "female" if profile.character == "lisa" else "male"
+	return PlayerProfile.gender_for(profile)
 
 
 func finale_gender() -> String:
-	if profile.orientation == "homosexual": return player_gender()
-	return "male" if player_gender() == "female" else "female"
+	return PlayerProfile.finale_gender(profile)
 
 
 func finale_name() -> String:
-	return "Adam" if finale_gender() == "male" else "Eve"
+	return PlayerProfile.finale_name(profile)
 
 
 func present(text: String) -> String:
-	var tokens := {"{player}": player_name(), "{PLAYER}": player_name().to_upper(), "{finale}": finale_name(), "{player_possessive}": "her" if player_gender() == "female" else "his", "{player_subject}": "she" if player_gender() == "female" else "he", "{player_object}": "her" if player_gender() == "female" else "him", "{player_person}": "woman" if player_gender() == "female" else "man", "{player_Person}": "Woman" if player_gender() == "female" else "Man", "{finale_subject}": "she" if finale_gender() == "female" else "he", "{finale_Subject}": "She" if finale_gender() == "female" else "He", "{finale_possessive}": "her" if finale_gender() == "female" else "his", "{finale_object}": "her" if finale_gender() == "female" else "him"}
+	if not text.contains("{"): return text
+	var lead: Dictionary = PlayerProfile.PRONOUNS[profile.character]
+	var she := finale_gender() == "female"
+	var tokens := {
+		"{player}": player_name(), "{PLAYER}": player_name().to_upper(), "{finale}": finale_name(),
+		"{player_possessive}": lead.possessive, "{player_subject}": lead.subject,
+		"{player_object}": lead.object, "{player_person}": lead.person, "{player_Person}": lead.person.capitalize(),
+		"{player_trim}": "ruffle" if profile.character == "lux" else "tie",
+		"{finale_subject}": "she" if she else "he", "{finale_Subject}": "She" if she else "He",
+		"{finale_possessive}": "her" if she else "his", "{finale_object}": "her" if she else "him"
+	}
 	for token in tokens: text = text.replace(token, tokens[token])
 	return text
 
@@ -77,11 +87,12 @@ func present(text: String) -> String:
 func actor_profile(id: String) -> Dictionary:
 	if PartyHosts.IDS.has(id): return PartyHosts.actor_profile(id, profile)
 	if BarRegulars.IDS.has(id): return bar_regulars.actor_profile(id, profile)
-	if id in ["larry", "lisa", "player"]: return {"name": player_name(), "gender": player_gender(), "role": profile.character}
+	if id == "player" or id in PlayerProfile.LEADS: return {"name": player_name(), "gender": player_gender(), "role": profile.character}
 	if id == "eve": return {"name": finale_name(), "gender": finale_gender(), "role": "adam" if finale_gender() == "male" else "eve"}
 	if DATE_IDS.has(id):
 		var gender := finale_gender()
-		if profile.orientation == "bisexual" and id == "casino_date": gender = player_gender()
+		if profile.orientation == "bisexual" and id == "casino_date":
+			gender = "male" if gender == "female" else "female"
 		var names := {"lounge_date": ["Velvet", "Vince"], "casino_date": ["Ruby", "Ruben"], "garden_date": ["Flora", "Florian"]}
 		var roles := {"lounge_date": "cabaret costumier", "casino_date": "off-duty magician", "garden_date": "night photographer"}
 		return {"name": names[id][0 if gender == "female" else 1], "gender": gender, "role": "romance_guest", "occupation": roles[id]}
@@ -91,7 +102,7 @@ func actor_profile(id: String) -> Dictionary:
 func is_eligible_partner(id: String) -> bool:
 	if id != "eve" and not DATE_IDS.has(id) and not BarRegulars.IDS.has(id) and not PartyHosts.IDS.has(id): return false
 	var gender: String = actor_profile(id).gender
-	return profile.orientation == "bisexual" or (gender == player_gender() if profile.orientation == "homosexual" else gender != player_gender())
+	return profile.orientation == "bisexual" or gender == finale_gender()
 
 
 func consume_encounter() -> Dictionary:
@@ -656,7 +667,9 @@ func _look(key: String) -> String:
 			return "A water pitcher sits in a high cabinet, just beyond the reach of your charms. A folding stool would help."
 		"sink": return "Clean tap water. Use the pitcher here, or use the sink while carrying it."
 		"terrace_sign": return "ROOFTOP GATHERING — hosted by {finale}. Beneath it, someone has added: PLEASE KEEP THE SMALL TALK BELOW THE WATERLINE."
-		"eve": return "{finale} has the skyline, the moonlight, and a mischievous smile. You have a white suit. Lead with your name."
+		"eve":
+			if profile.character == "lux": return "{finale} has the skyline and the moonlight. Your lavender lapels are reflecting both. Lead with your name."
+			return "{finale} has the skyline, the moonlight, and a mischievous smile. You have a white suit. Lead with your name."
 		"pool": return "The pool is for invited guests. Tonight a conversation is more useful than another damp suit."
 		"skyline": return "Lost Wages glows like a jukebox that learned urban planning. Dawn is on its way, at your own pace."
 	if rooms.has(key):
@@ -703,7 +716,7 @@ func _talk(key: String) -> String:
 				if not flags.get("didi_message_delivered", false):
 					flags["didi_message_delivered"] = true
 					_note("Passed along the stage manager's dance invitation. Didi says the opening's setup is ready, thanks to {player}; she will arrange the dance herself.")
-					return "You pass on the stage manager's dance invitation. Didi laughs. 'He can have the next one. I'll tell him myself. The opening has its setup, thanks to you. Go enjoy your night, handsome.'"
+					return "You pass on the stage manager's dance invitation. Didi laughs. 'He can have the next one. I'll tell him myself. The opening has its setup, thanks to you. Go enjoy your night, gorgeous.'"
 				return "Didi: 'The show's ready, the manager gets his dance, and your name's in the thank-yous. Those small lights I promised? Consider them lit.'"
 			if not flags.get("dancer_met", false):
 				flags["dancer_met"] = true
@@ -711,12 +724,12 @@ func _talk(key: String) -> String:
 				return "Didi: 'Nice suit. Is the rest of the wedding missing? My opening needs either costume ring, flowers, chocolates and a dance rehearsal, OR a willing assistant. Choose a topic: bring props or volunteer for the cue. Both pay in applause.'"
 			if _help_ready():
 				return _share_number()
-			if _all_gifts(): return "Didi: 'The props are perfect. Now how about that dance, handsome? That part's just for us.'"
+			if _all_gifts(): return "Didi: 'The props are perfect. Now how about that dance, gorgeous? That part's just for us.'"
 			var missing: Array[String] = []
 			if not flags.get("gift_ring", false): missing.append("a costume ring")
 			if not flags.get("gift_flowers", false): missing.append("flowers")
 			if not flags.get("gift_candy", false): missing.append("chocolates")
-			return "Didi: 'Still needed for the show: %s. %s'" % [", ".join(missing), "Thanks for the props you've brought!" if missing.size() < 3 else "The dance? That part's just for us, handsome."]
+			return "Didi: 'Still needed for the show: %s. %s'" % [", ".join(missing), "Thanks for the props you've brought!" if missing.size() < 3 else "The dance? That part's just for us, gorgeous."]
 		"clerk":
 			if _coffee_delivered(): return "Clerk: 'The receptionist got her coffee? Good. I like a customer who finishes a delivery.'"
 			if inventory.has("coffee"): return "Clerk: 'Your espresso's ready. The hotel receptionist will appreciate it while it's hot.'"
@@ -828,6 +841,8 @@ func _dialogue_options_raw(target: String = "") -> Array:
 					options.append({"id": "rehearsal_wrong", "label": "On AUDIT: propose marriage to the accountant"})
 				options.append({"id": "didi_props", "label": "Ask which props the elaborate version still needs"})
 			if not flags.get("danced", false):
+				if profile.character == "lux":
+					options.append({"id": "dance_platform", "label": "Teach Didi the Platform Panic"})
 				options.append({"id": "dance_confident", "label": "Dance with catastrophic confidence"})
 				options.append({"id": "dance_careful", "label": "Dance carefully: protect the deposit"})
 				options.append({"id": "dance_copy", "label": "Let Didi lead and copy her steps"})
@@ -894,7 +909,7 @@ func _choose_dialogue_text(id: String) -> String:
 			flags["backstage_social"] = true
 			_award("promotion_solved", "Matched winning ticket 37 to the regular. Lefty vouched for {player} at the backstage door.")
 			_note(DIDI_REHEARSAL_CLUE)
-			return "You match ticket 37 to the regular. Lefty hands him the golden pin. 'You're my guest backstage. Didi could use a reliable fellow like you: she's rehearsing at Studio 69. Grab a complimentary pass from the casino's clean ashtray and talk to her.' The regular kisses his prize. 'At last, a relationship with a reliable release.'"
+			return "You match ticket 37 to the regular. Lefty hands him the golden pin. 'You're my guest backstage. Didi could use a reliable accomplice like you. She's rehearsing at Studio 69. Grab a complimentary pass from the casino's clean ashtray and talk to her.' The regular kisses his prize. 'At last, a relationship with a reliable release.'"
 		"promotion_larry": return "Lefty: 'That collar could shelter a bowling team. It still isn't a winning ticket.' Nobody loses anything except a little air from {player}'s chest."
 		"promotion_bouncer": return "The bouncer unfolds his empty pockets. 'I don't compete. I supervise disappointment.' Lefty suggests checking the printed ticket."
 		"lefty_callback": return "Lefty: 'He calls that golden pin his little trophy wife. She's already asked for a separate keyring. Good work, {player}.'"
@@ -908,9 +923,9 @@ func _choose_dialogue_text(id: String) -> String:
 		"rehearsal_correct":
 			flags["rehearsal_done"] = true
 			_award("rehearsal_done", "Played Didi's assistant: answered AUDIT with WRITE IT OFF. Her cabaret can run with {player} instead of the three props.")
-			return "'AUDIT!' 'WRITE IT OFF!' Didi snaps the ledger shut on your tie. 'Excellent. You look financially exposed.' The imaginary audience loses its imaginary minds. " + _share_number()
+			return "'AUDIT!' 'WRITE IT OFF!' Didi snaps the ledger shut on your {player_trim}. 'Excellent. You look financially exposed.' The imaginary audience loses its imaginary minds. " + _share_number()
 		"didi_props": return _didi_missing_props()
-		"dance_confident", "dance_careful", "dance_copy":
+		"dance_confident", "dance_careful", "dance_copy", "dance_platform":
 			flags[id] = true
 			return _dance()
 		"show_start":
@@ -920,7 +935,7 @@ func _choose_dialogue_text(id: String) -> String:
 		"show_next":
 			if not flags.get("show_beat_1", false):
 				flags["show_beat_1"] = true
-				return "Didi points to your taped X. 'AUDIT!' You shout 'WRITE IT OFF!' She shuts her ledger on your tie. 'At last: someone who can be held accountable.' Your trousers file for an extension." if flags.get("rehearsal_done", false) else "Didi slips on your costume ring. 'He said he wanted a lifelong commitment. I offered quarterly installments.' She tosses your bouquet at an imaginary creditor and pays him in chocolates. Romance has never looked so solvent."
+				return "Didi points to your taped X. 'AUDIT!' You shout 'WRITE IT OFF!' She shuts her ledger on your {player_trim}. 'At last: someone who can be held accountable.' Your trousers file for an extension." if flags.get("rehearsal_done", false) else "Didi slips on your costume ring. 'He said he wanted a lifelong commitment. I offered quarterly installments.' She tosses your bouquet at an imaginary creditor and pays him in chocolates. Romance has never looked so solvent."
 			if not flags.get("show_beat_2", false):
 				flags["show_beat_2"] = true
 				return "The regular waves his golden-pin keyring from the back: 'STRIKE!' Didi points to him. 'Sir, that's not a pickup line. That's your employment history.' Even the bouncer applauds; Lefty's promotion has acquired a health warning." if flags.get("backstage_social", false) else "Lefty's bowling broadcast booms through an open door: 'A seven-ten split!' Didi does a double take. 'My last divorce had the same score.' The bouncer forgets the television long enough to laugh. Your remote work finally has cultural value."
@@ -931,7 +946,7 @@ func _choose_dialogue_text(id: String) -> String:
 			flags["show_completed"] = true
 			flags["show_skipped"] = true
 			_note("Skipped to Didi's curtain call. She thanked {player} for helping and invited you to the after-show gathering.")
-			return "You catch the curtain call and a flying ledger. Didi thanks you for the help. 'After-show gathering later. Bring a friend. Preferably one with a better tie.' The invitation and every puzzle remain yours."
+			return "You catch the curtain call and a flying ledger. Didi thanks you for the help. 'After-show gathering later. Bring a friend. Preferably one with a better {player_trim}.' The invitation and every puzzle remain yours."
 		"didi_encore": return "Didi: 'Room 69. Keys in the bowl, hands to yourselves until invited. If you find a Golden Ticket in the chocolates, save me the wrapper. It's the entire budget for my next costume.'"
 		"manager_setup":
 			flags["manager_setup"] = true
@@ -985,7 +1000,7 @@ func _didi_missing_props() -> String:
 func _eve_story() -> String:
 	flags["eve_story_shared"] = true
 	_note("Told {finale} about the evening without turning Didi into a conquest. {finale} liked that you could laugh at yourself.")
-	if flags.get("rehearsal_done", false): return "{player}: 'I played a cabaret assistant. My tie was audited.' {finale}: 'Did it declare everything?' 'It asked for a private accountant.' {finale} laughs. 'Sounds like you helped someone have a good night.'"
+	if flags.get("rehearsal_done", false): return "{player}: 'I played a cabaret assistant. My {player_trim} was audited.' {finale}: 'Did it declare everything?' 'It asked for a private accountant.' {finale} laughs. 'Sounds like you helped someone have a good night.'"
 	return "{player}: 'I danced with Didi. My knees filed separate tax returns.' {finale} laughs. 'And she kept dancing? Then your night was better than you think.' TALK again to listen, or choose another topic."
 
 
@@ -1046,6 +1061,8 @@ func epilogue() -> String:
 
 func _epilogue_text() -> String:
 	var callbacks: Array[String] = []
+	if profile.character == "lux" and flags.get("dance_platform",false):
+		callbacks.append("The Platform Panic hits number one. Lux gets a gold record. Didi gets a royalty check. The zipper gets its own dressing room.")
 	if flags.get("sunrise_hotline",false):
 		callbacks.append("Your Golden G-String is on display at the hotel. Management requests that you remove it before the next tour.")
 	if flags.get("midnight_orgy", false): callbacks.append("Room 69 sends a thank-you card signed by everyone at the orgy. It unfolds across three lanes of traffic.")
@@ -1054,7 +1071,7 @@ func _epilogue_text() -> String:
 	if flags.get("midnight_keys", false): callbacks.append("The key party elects you Most Likely to Read the Room. The previous winner was a thermostat.")
 	if flags.get("midnight_foley", false): callbacks.append("Your sound work gets a standing ovation at the drive-in. Three cars need new shocks.")
 	callbacks.append("Lefty's winner still wears the golden pin; the bouncer now checks tickets before biceps." if flags.get("backstage_social", false) else "The bouncer missed the final bowling score while applauding the cabaret. He blames channel six.")
-	callbacks.append("Didi bills you as The {player_Person} Who Could Be Written Off. Your tie is considering representation." if flags.get("rehearsal_done", false) else "Didi's ring, flowers, and chocolates earn a standing ovation. The props demand a bigger dressing room.")
+	callbacks.append("Didi bills you as The {player_Person} Who Could Be Written Off. Your {player_trim} is considering representation." if flags.get("rehearsal_done", false) else "Didi's ring, flowers, and chocolates earn a standing ovation. The props demand a bigger dressing room.")
 	callbacks.append("At the hotel, your name remains on the guest list under Useful Human, an unexpected promotion." if flags.get("hotel_social", false) else "The receptionist remembers the espresso. The service window has never opened so easily.")
 	if flags.get("eve_boasted", false): callbacks.append("{finale} lists your new profession as Regional Honesty Consultant. The territory is small but growing.")
 	if flags.get("cultivar_midlife", false): callbacks.append("Midlife Crisps becomes the hotel's official apple. The label says: Better late than leathery.")
@@ -1107,9 +1124,16 @@ func _dance() -> String:
 	if room != "disco": return "This is not the dance floor. The city thanks you for checking."
 	_dialogue_target = "dancer"
 	if not flags.get("dancer_met", false): return "You almost launch into a solo. Introduce yourself to Didi first; this move needs a witness."
-	if flags.get("danced", false): return "You reprise The Nervous Accountant. The floor files no complaint."
+	if flags.get("danced", false):
+		if profile.character == "lux" and flags.get("dance_platform",false):
+			return "Lux and Didi give the Platform Panic an encore. The mirror ball starts spinning the other way for a better look."
+		return "You reprise The Nervous Accountant. The floor files no complaint."
 	flags["danced"] = true
 	_award("danced", "Danced with Didi. Neither of you will win a trophy; both had fun.")
+	if flags.get("dance_platform", false) and profile.character == "lux":
+		var gag := "Lux teaches Didi the Platform Panic. Two steps in, two steps out, then a little wiggle until somebody finds the zipper. “That’s my entire first marriage,” she says."
+		_note("Didi and Lux debuted the Platform Panic. The dance floor is expecting twins.")
+		return gag + (" " + _share_number() if _all_gifts() else "")
 	if _all_gifts(): return "Your enthusiastic shuffle earns a laugh. " + _share_number()
 	if flags.get("dance_confident", false): return "You attempt a pelvic punctuation mark that should require planning permission. Didi catches your elbow. 'Love the confidence. Let's get the rest of you in time.' She laughs with you, then steals the move."
 	if flags.get("dance_careful", false): return "You count the steps like they owe you money. Didi leans close. 'Nobody's grading your hips.' You loosen up; the dance improves immediately. Your accountant remains concerned."
@@ -1549,7 +1573,7 @@ func load_game(path: String = "user://savegame.json") -> String:
 	if not Midnight.valid(data.flags): return "That save has inconsistent party clues. Your current evening is unchanged."
 	if not Sunrise.valid(data.flags, data.completed): return "That save has inconsistent pool party progress. Your current evening is unchanged."
 	var saved_profile: Variant = data.get("profile", {"character": "larry", "orientation": "bisexual"} if int(data.version) == 1 else {})
-	if not saved_profile is Dictionary or saved_profile.get("character") not in ["larry", "lisa"] or saved_profile.get("orientation") not in ["bisexual", "heterosexual", "homosexual"]:
+	if not PlayerProfile.valid(saved_profile):
 		return "That save has an invalid character profile. Your current evening is unchanged."
 	if int(data.version) >= 2 and data.completed and not data.flags.get("encounter_eve", false):
 		return "That save has an invalid ending. Your current evening is unchanged."
@@ -1563,7 +1587,7 @@ func load_game(path: String = "user://savegame.json") -> String:
 	bar_regulars = saved_bar
 	_pending_party = ""
 	_pending_suite = false
-	profile = {"character": saved_profile.character, "orientation": saved_profile.orientation}
+	profile = PlayerProfile.make(saved_profile.character, saved_profile.orientation, saved_profile.get("finale", "eve"))
 	_refresh_profile_content()
 	room = data.room
 	inventory.clear()

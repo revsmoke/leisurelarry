@@ -106,7 +106,9 @@ func _run() -> void:
 	_check(escrow_game.cash == 80, "Removing the panel directly also refunds a pending stake")
 	var slots := _table("slots")
 	var game = slots.state
+	game.configure_profile("lux","bisexual")
 	_check(slots.spin_slots() == "Spinning." and slots.slot_pending, "Slots begin animated state")
+	_check(slots._result_label.text.contains("Lux practices their"), "Reel narration uses the chosen lead and pronoun")
 	_check(game.cash == 80 and game.score == 0, "Animation does not charge early")
 	slots.spin_slots()
 	_check(game.cash == 80 and int(game.flags.get("slot_spins", 0)) == 0, "Double spin blocked while reels run")

@@ -21,7 +21,11 @@ The game runs locally and needs no account, API key, Jev, or network after loadi
 
 ## Choose your evening
 
-Start a new evening as **Leisure Suit Larry** or **Leisure Suit Lisa** (short for Melisa). Choose heterosexual, homosexual, or bisexual; **bisexual is selected by default**. Heterosexual characters pursue the opposite gender, homosexual characters the same gender, and bisexual characters meet partners of both genders. The final dream date is **Eve or Adam**, with the opposite-gender finale for bisexual players.
+Pick **Leisure Suit Larry** (he/him), **Leisure Suit Lisa** (she/her, short for Melisa) or **Leisure Suit Lux** (they/them). Click a portrait or use the buttons beneath the suits. Everyone starts with **bisexual** selected.
+
+Lux wears a lavender leisure suit, turquoise ruffles and platforms that need their own parking space. Choose **Women** for Eve, **Men** for Adam, or keep **Bisexual** to meet both and choose either rooftop date. At Studio 69, ask Didi to try the **Platform Panic** before you settle on a dance. Replays are free.
+
+Larry and Lisa keep their original three orientation choices. Heterosexual and bisexual Larry meet Eve on the roof, and homosexual Larry meets Adam. Heterosexual and bisexual Lisa meet Adam on the roof, and homosexual Lisa meets Eve.
 
 Your goal is explicit: **get laid with your dream date before sunrise**. Eight optional encounter puzzles offer willing detours: five new seated regulars at Lefty's, plus three around the city. Each bar regular has a separate story, with three possible clue variants and shuffled seats when you start a new evening. Saves preserve that evening's clues and unfinished puzzles. Each has a clue, a recoverable wrong answer, a flirtation, and an invitation you can accept or decline. These encounters do not complete the main story or change the 100-point exploration score. Campy curtain cutscenes keep the intimate action offscreen and state the outcome clearly. The winning invitation gets a dedicated 12-second rooftop-to-sunrise finale starring both characters, with a three-second still version for reduced motion. Completed evenings offer **Replay finale** in the room and ending screen without changing progress or saves. All partners are adults.
 
@@ -154,6 +158,8 @@ Generated exports and installed dependencies are excluded from Git; the source, 
 ./tools/godot --headless --path . --script tests/test_travel_cutscenes.gd
 ./tools/godot --headless --path . --script tests/test_identity_romance.gd
 ./tools/godot --headless --path . --script tests/test_profile_interface.gd
+./tools/godot --headless --path . --script tests/test_lux.gd
+./tools/godot --path . --audio-driver Dummy --script tests/test_dressing_room.gd -- --lux-shots
 ./tools/godot --headless --path . --script tests/test_encounter_visuals.gd
 ./tools/godot --headless --path . --script tests/test_qa_bridge.gd
 ./tools/godot --headless --path . --script tests/test_console_input.gd

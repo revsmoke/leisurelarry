@@ -184,10 +184,15 @@ func _component_checks() -> void:
 		_check(TravelCutscene.mode_for(sample[0], sample[1]) == sample[2], "Context-specific travel mode: %s → %s" % [sample[0], sample[1]])
 		_check(TravelCutscene.mode_for(sample[1], sample[0]) == sample[2], "Return trip keeps appropriate travel mode: %s → %s" % [sample[1], sample[0]])
 	var model := GameState.new()
+	var lux := {"character": "lux", "orientation": "bisexual", "finale": "adam"}
+	var wrong_lead := RegEx.create_from_string("(?i)\\b(larry|lisa|he|him|his|she|her|hers|eve|man|woman)\\b|[{}]")
 	for id in model.rooms:
 		for route in model.get_room(id).exits:
 			for variant in [0, 1, 2]:
 				_check(not TravelCutscene.caption_for(id, route.id, variant).strip_edges().is_empty(), "Authored caption exists for %s → %s, variant %d" % [id, route.id, variant])
+				var line: String = TravelCutscene.caption_for(id, route.id, variant, lux)
+				_check(not line.is_empty() and wrong_lead.search(line) == null, "Lux has appropriate travel narration: " + line)
+	_check(TravelCutscene.caption_for("hotel","penthouse",1,lux).contains("Every floor"), "Rooftop partner does not change unrelated words")
 	var texture := GradientTexture2D.new()
 	texture.gradient = Gradient.new()
 	for sample in [["street", "bar", false], ["street", "shop", false], ["street", "casino", false], ["hotel", "penthouse", false], ["backroom", "balcony", false], ["penthouse", "rooftop", false], ["hotel", "garden", true]]:
@@ -216,8 +221,10 @@ func _component_checks() -> void:
 		scene._process(10.0)
 		_check(component_finishes == before + 1, "Repeated skip and late processing cannot duplicate completion")
 		var child_count: int = scene.get_child_count()
-		scene.play(sample[0], sample[1], model.get_room(sample[0]), model.get_room(sample[1]), texture, texture, reduced, 1)
+		scene.play(sample[0], sample[1], model.get_room(sample[0]), model.get_room(sample[1]), texture, texture, reduced, 1, lux)
 		_check(scene.active and scene.elapsed == 0 and scene.get_child_count() == child_count, "Replaying a vignette replaces its old presentation children")
+		_check(scene.actor.role == "lux" and scene.actor.gender == "nonbinary" and not scene.actor.is_larry, "Replay casts Lux in " + scene.mode)
+		_check(scene.caption_label.text == TravelCutscene.caption_for(sample[0],sample[1],1,lux), "Lux caption matches their visual profile")
 		scene.skip_button.pressed.emit()
 		_check(component_finishes == before + 2 and not scene.active, "Replayed vignette has one independent completion")
 		var ref: WeakRef = weakref(scene)
