@@ -8,6 +8,10 @@ A Godot 4.7.2 comedy adventure for adults. Explore thirteen illustrated rooms, s
 
 ## Play
 
+[Play the 18+ Neon Edition on Replit](https://similar-potable-plot.replit.app/). Browser saves and the content notice are local to this site.
+
+For static hosting, run `./tools/package.sh web` followed by `node tools/package-static.mjs`. Serve the nine files in `exports/lost-wages-static.zip` directly at the site root. This replaces the 39.5 MB engine transfer with a 10.2 MB gzip payload that a current browser decompresses locally. Serve the binary as-is without a Content-Encoding header. The game pack, engine bytes after decompression and save format are unchanged.
+
 - **Native Mac:** open `exports/macos/Last Call in Lost Wages.app`, or double-click `Play.command` to play from source.
 - **Browser:** while the preview server runs, visit **http://127.0.0.1:8766**. Start it again with `node tools/serve-web.mjs`. Browser saves belong to that browser/site; native saves are separate.
 - **Editor:** open `project.godot` in Godot, or run `./tools/godot --editor --path .`.
