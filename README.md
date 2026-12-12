@@ -8,7 +8,7 @@ A Godot 4.7.2 comedy adventure for adults. Explore thirteen illustrated rooms, s
 
 ## Play
 
-[Play the 18+ Neon Edition on Replit](https://similar-potable-plot.replit.app/). Browser saves and the content notice are local to this site.
+[Play the 18+ Neon Edition at leisuresuit.life](https://leisuresuit.life/). If you started on the [original Replit address](https://similar-potable-plot.replit.app/), return there to continue that save. Each address keeps its own browser saves and one-time adult notice.
 
 For static hosting, run `./tools/package.sh web` followed by `node tools/package-static.mjs`. Serve the nine files in `exports/lost-wages-static.zip` directly at the site root. This replaces the 39.5 MB engine transfer with a 10.2 MB gzip payload that a current browser decompresses locally. Serve the binary as-is without a Content-Encoding header. The game pack, engine bytes after decompression and save format are unchanged.
 
@@ -30,6 +30,8 @@ Three more optional hosts offer playable party-game detours: an off-duty cabbie 
 **Room 69 is open.** Talk to Chaz or Chloe in the Come-On Inn lobby, or type `room 69` there. Didi’s Key Party and Skin Flick Foley each have three rounds. Win both wrapper clues and inspect the chocolate tin. Your ticket is an invitation. The upstairs party, a conga and leaving are separate choices, and you can change your mind on a return trip.
 
 After the rooftop finale, your date and four familiar faces take over the pool deck. Pose for photos, read the morning gossip or revisit Room 69. Scroll with the wheel, the right stick or Page Up and Page Down. Keep an eye on that photo button if you found something shiny.
+
+**Sunrise Swim Club** opens with **Play the pool party** at the finale. On a completed save, use **Options → Play the pool party** or type `pool party`. Walk with WASD or the left stick, click a guest or choose a name. Didi has a fruit hat to lose, Pinky is wearing six other people's accessories and the high dive has a strict rubber-ducks-only policy. Win three games, call the pool phone and see if you can earn all 50 extra-credit points. **Souvenirs & hints** keeps track. Your original score stays out of it.
 
 Profile, encounter history and the bar evening travel with your save. Version 2 saves keep their identity and progress and gain a stable bar evening. Version 1 saves default to bisexual Larry and reopen the revised rooftop invitation without losing points.
 

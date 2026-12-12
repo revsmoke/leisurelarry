@@ -71,7 +71,7 @@ for (const file of packs) {
   assert.ok(names.includes('scripts/npc_animation.gdc'), 'Missing compiled NPC animation');
   assert.ok(names.includes('scripts/bar_regulars.gdc'), 'Missing compiled bar stories');
   assert.ok(names.includes('scripts/bar_actor_art.gdc'), 'Missing compiled bar cast art');
-  for (const module of ['party_games', 'party_hosts', 'party_actor_art', 'party_table', 'party_panel', 'cast_art', 'neon_city', 'neon_blocks', 'console_input', 'marquee', 'midnight', 'midnight_panel', 'midnight_games', 'midnight_stage', 'foley_sounds', 'sweet_box', 'wrap_party']) {
+  for (const module of ['party_games', 'party_hosts', 'party_actor_art', 'party_table', 'party_panel', 'cast_art', 'neon_city', 'neon_blocks', 'console_input', 'marquee', 'midnight', 'midnight_panel', 'midnight_games', 'midnight_stage', 'foley_sounds', 'sweet_box', 'wrap_party', 'sunrise', 'sunrise_panel', 'sunrise_deck', 'sunrise_dive', 'sunrise_laundry', 'sunrise_limbo']) {
     assert.ok(names.includes(`scripts/${module}.gdc`), `Missing compiled ${module}`);
   }
   assert.ok(names.includes('scripts/casino_panel.gd.remap'), 'Missing casino script remap');

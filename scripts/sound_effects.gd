@@ -12,7 +12,8 @@ const CUE_NOTES := {
 	"travel_door": [293.66, 220.0],
 	"travel_rope": [220.0, 261.63, 220.0],
 	"travel_walk": [196.0, 220.0],
-	"travel_terrace": [440.0, 523.25]
+	"travel_terrace": [440.0, 523.25],
+	"swim_club": [261.63,329.63,392.0,466.16,523.25,392.0,466.16,523.25,659.25,783.99,1046.5,1046.5]
 }
 var enabled := true
 var volume := 0.5

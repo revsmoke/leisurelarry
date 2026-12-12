@@ -11,6 +11,7 @@ const HotspotLayout = preload("res://scripts/hotspot_layout.gd")
 const CasinoPanel = preload("res://scripts/casino_panel.gd")
 const PartyPanel = preload("res://scripts/party_panel.gd")
 const MidnightPanel = preload("res://scripts/midnight_panel.gd")
+const SunrisePanel = preload("res://scripts/sunrise_panel.gd")
 const WrapParty = preload("res://scripts/wrap_party.gd")
 const INK := Color("0d0a20")
 const PANEL := Color("211b39")
@@ -62,6 +63,7 @@ var ending_shown := false
 var casino_panel: Control
 var party_panel: Control
 var midnight_panel: MidnightPanel
+var sunrise_panel: SunrisePanel
 var qa_mode := false
 var qa_bridge: Node
 var inventory_scroll: ScrollContainer
@@ -105,6 +107,9 @@ var pocket_drawer: Control
 var pockets_button: Button
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(sunrise_panel) and not qa_mode and sunrise_panel.drive(event):
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(console_input):
 		console_input.handle(event)
 
@@ -976,6 +981,12 @@ func _command(text: String) -> void:
 	if text.strip_edges().is_empty():
 		return
 	var normalized := text.strip_edges().to_lower()
+	if normalized in ["pool party", "go pool party", "play pool party", "sunrise swim club"]:
+		parser.clear()
+		parser.release_focus()
+		if GameState.Sunrise.unlocked(game): _open_sunrise()
+		else: _say("SUNRISE SWIM CLUB", "The pool party starts after your private sunrise with {finale}. Finish the rooftop story first.")
+		return
 	if normalized in ["room 69", "go room 69", "enter room 69", "key party", "play key party", "play foley"]:
 		parser.clear()
 		parser.release_focus()
@@ -1155,7 +1166,8 @@ func _modal_base(title: String, subtitle: String, height: float = 660, width: fl
 	return p
 
 func _dismiss_modal() -> void:
-	if is_instance_valid(midnight_panel): midnight_panel.dismiss()
+	if is_instance_valid(sunrise_panel): sunrise_panel.dismiss()
+	elif is_instance_valid(midnight_panel): midnight_panel.dismiss()
 	else: _close_modal()
 
 func _close_modal() -> void:
@@ -1174,6 +1186,7 @@ func _close_modal() -> void:
 		party_panel.close_game()
 		party_panel = null
 	midnight_panel = null
+	sunrise_panel = null
 	if is_instance_valid(modal):
 		remove_child_if_needed(modal)
 		modal.queue_free()
@@ -1419,6 +1432,14 @@ func _new_game() -> void:
 	_say("THE NARRATOR", "Welcome, %s. Tonight's mission: get laid with %s. A few willing detours are available along the way. Lefty's is open, your collar is enormous, and your standards are wearing platform shoes." % [game.player_name(), game.finale_name()])
 	_autosave()
 
+func _open_sunrise() -> void:
+	if not GameState.Sunrise.unlocked(game) or is_cinematic() or age_pending or resume_pending or setup_open: return
+	var p := _modal_base("Sunrise Swim Club    /    Extra credit", "WIN THREE STRIP GAMES   •   COLLECT THE DIGITS   •   CALL THE POOL PHONE", 930, 1024)
+	sunrise_panel = SunrisePanel.new()
+	sunrise_panel.position = Vector2(32,120)
+	p.add_child(sunrise_panel)
+	sunrise_panel.setup(self)
+
 func _ending() -> void:
 	var golden: bool = game.flags.get("midnight_ticket", false)
 	var guests := GameState.Midnight.guests(game)
@@ -1444,16 +1465,19 @@ func _ending() -> void:
 	body.custom_minimum_size = Vector2(918, 0)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(p, "%d / 100 EXPLORATION POINTS    •    %d MOVES    •    SCROLL FOR THE MORNING GOSSIP" % [game.score, game.turns], Rect2(36, 694, 950, 32), 16, MINT)
-	var pose := _button(p, "Pose for a photo", Rect2(32,742,301,61), _party_photo.bind(stage, credit, billing, false), true)
-	_button(p, "Replay finale", Rect2(345,742,292,61), _replay_finale)
-	_button(p, "Room 69 · velvet rope" if golden else "Room 69 · key party", Rect2(649,742,343,61), _open_suite.bind(true))
-	_button(p, "Stay a little longer", Rect2(32,818,301,61), _close_modal)
-	_button(p, "One more evening", Rect2(345,818,292,61), _character_setup.bind(true))
-	var resume := _button(p, "Back to the party" if reduced_motion else "Resume dancing", Rect2(649,818,343,61), _party_photo.bind(stage, credit, billing, true))
+	var play := _button(p, "Play the pool party", Rect2(32,742,305,61), _open_sunrise, true)
+	play.name = "SwimClub"
+	play.add_theme_font_size_override("font_size",21)
+	var pose := _button(p, "Pose for a photo", Rect2(350,742,305,61), _party_photo.bind(stage, credit, billing, false))
+	var resume := _button(p, "Back to the party" if reduced_motion else "Resume dancing", Rect2(668,742,324,61), _party_photo.bind(stage, credit, billing, true))
+	_button(p, "Replay finale", Rect2(32,818,212,61), _replay_finale)
+	_button(p, "Room 69 · velvet rope" if golden else "Room 69 · key party", Rect2(257,818,250,61), _open_suite.bind(true))
+	_button(p, "Stay a little longer", Rect2(520,818,230,61), _close_modal)
+	_button(p, "One more evening", Rect2(763,818,229,61), _character_setup.bind(true))
 	resume.disabled = true
 	resume.name = "ResumeDance"
 	pose.name = "Pose"
-	pose.grab_focus()
+	play.grab_focus()
 	_refresh_companion()
 
 func _party_photo(stage: WrapParty, credit: Label, billing: String, resume: bool) -> void:
@@ -1713,8 +1737,12 @@ func _settings() -> void:
 	_settings_slider(p, "Music volume", Vector2(320, 229), music_volume, _music_level)
 	_button(p, "Effects: " + ("ON" if effects_on else "OFF"), Rect2(34, 282, 250, 50), _toggle_effects)
 	_settings_slider(p, "Effects volume", Vector2(320, 299), effects_volume, _effects_level)
-	_button(p, "Read conversation transcript", Rect2(34, 371, 445 if game.completed else 732, 55), _transcript)
-	if game.completed: _button(p, "Replay finale", Rect2(495, 371, 271, 55), _replay_finale, true)
+	if GameState.Sunrise.unlocked(game):
+		_button(p,"Transcript",Rect2(34,371,192,55),_transcript)
+		_button(p,"Replay finale",Rect2(240,371,212,55),_replay_finale)
+		_button(p,"Play the pool party",Rect2(466,371,300,55),_open_sunrise,true)
+	else:
+		_button(p,"Read conversation transcript",Rect2(34,371,732,55),_transcript)
 	var body := _label(p, "Keyboard: Tab moves focus. Enter selects. Esc closes a panel. Open Text & keyboard controls in your browser for readable text and the same actions.", Rect2(34, 447, 732, 112), 20, MUTED)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_button(p,"Save",Rect2(34,573,134,48),func(): _close_modal(); _save()).disabled = qa_mode

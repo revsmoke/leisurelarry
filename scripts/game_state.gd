@@ -8,6 +8,7 @@ const SAVE_VERSION := 3
 const BarRegulars = preload("res://scripts/bar_regulars.gd")
 const PartyHosts = preload("res://scripts/party_hosts.gd")
 const Midnight = preload("res://scripts/midnight.gd")
+const Sunrise = preload("res://scripts/sunrise.gd")
 const max_score := 100
 const PASSWORD := "bellybutton"
 const PHONE_NUMBER := "5550987"
@@ -1045,6 +1046,8 @@ func epilogue() -> String:
 
 func _epilogue_text() -> String:
 	var callbacks: Array[String] = []
+	if flags.get("sunrise_hotline",false):
+		callbacks.append("Your Golden G-String is on display at the hotel. Management requests that you remove it before the next tour.")
 	if flags.get("midnight_orgy", false): callbacks.append("Room 69 sends a thank-you card signed by everyone at the orgy. It unfolds across three lanes of traffic.")
 	elif flags.get("midnight_dance", false): callbacks.append("The conga line from Room 69 reaches Reno. Its tail is still ordering breakfast.")
 	elif flags.get("midnight_ticket", false): callbacks.append("Your Golden Ticket gets the VIP treatment. A bellhop takes it down to the pool in its own tiny robe.")
@@ -1280,7 +1283,7 @@ func objective() -> String:
 
 
 func _objective_text() -> String:
-	if completed: return "Evening complete: %s. Keep exploring for optional discoveries, or try different choices next time." % ending_title().to_lower()
+	if completed: return "Evening complete: %s. Play the bonus pool party from Options, or keep exploring." % ending_title().to_lower()
 	if not is_unlocked("backroom"):
 		if flags.get("promotion_brief", false): return "Match Lefty's bowling prize to its winning customer, or solve the bouncer's password and TV problem."
 		if flags.get("tv_distracted", false): return "Bowling is on. Find and give the bouncer the backstage password."
@@ -1544,6 +1547,7 @@ func load_game(path: String = "user://savegame.json") -> String:
 		if not (data.get(key) is int or data.get(key) is float): return "That save has invalid numbers. Your current evening is unchanged."
 	if not data.get("completed") is bool: return "That save has an invalid ending. Your current evening is unchanged."
 	if not Midnight.valid(data.flags): return "That save has inconsistent party clues. Your current evening is unchanged."
+	if not Sunrise.valid(data.flags, data.completed): return "That save has inconsistent pool party progress. Your current evening is unchanged."
 	var saved_profile: Variant = data.get("profile", {"character": "larry", "orientation": "bisexual"} if int(data.version) == 1 else {})
 	if not saved_profile is Dictionary or saved_profile.get("character") not in ["larry", "lisa"] or saved_profile.get("orientation") not in ["bisexual", "heterosexual", "homosexual"]:
 		return "That save has an invalid character profile. Your current evening is unchanged."

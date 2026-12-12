@@ -102,12 +102,14 @@ func _run() -> void:
 	sounds.enabled = false
 	root.add_child(sounds)
 	await process_frame
-	check(sounds._streams.size() == 10, "Gameplay and travel audio cues are prepared offline")
+	check(sounds._streams.size() == 11 and sounds._streams.has("swim_club"), "Gameplay, travel and trophy audio cues are prepared offline")
 	for mode in ["door", "walk", "taxi", "elevator", "rope", "terrace"]:
 		check(sounds._streams.has("travel_" + mode), "Travel mode has a prepared cue: " + mode)
 	for cue in sounds._streams:
 		var stream: AudioStreamWAV = sounds._streams[cue]
-		check(stream.mix_rate == 22050 and not stream.stereo and stream.get_length() < 0.3, "%s cue is short mono PCM" % cue)
+		var duration := stream.get_length()
+		var length_ok := (duration > 0.75 and duration < 0.8) if cue=="swim_club" else duration < 0.3
+		check(stream.mix_rate == 22050 and not stream.stereo and length_ok, "%s cue is short mono PCM" % cue)
 		sounds.play_cue(cue)
 		check(not sounds._player.playing, "Disabled effects cannot play %s cue" % cue)
 	sounds.set_volume(-1.0)

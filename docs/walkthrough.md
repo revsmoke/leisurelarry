@@ -77,6 +77,16 @@ Lefty's five seated regulars have separate, randomized clue paths; see [the bar 
 4. Show the Golden Ticket. You can join the orgy, lead a conga or leave with the ticket. The ticket, fireworks and hidden extra are yours either way. You still need the private rooftop invitation to win.
 5. At the victory pool party, scroll for the cast’s morning gossip. With the ticket, take all three poses in a row and play the lost reel. If you missed the ticket, visit Room 69 directly from this screen and return. Replay the finale from the room or Options after winning.
 
+## Sunrise Swim Club · 50 extra-credit points
+
+Choose **Play the pool party** at the finale or in Options after continuing a winning evening. You can also type `pool party`. No Golden Ticket required. Click a guest, select their name or walk over with WASD or the left stick and talk. Ask about last night, spend time with your date or open **Souvenirs & hints** for the scorecard.
+
+1. **Strip Limbo** — Time each dip inside the stripes. For an untimed solution choose Step mode and set the three dips to 25, 50 and 75. Try a dip of 100 once for the Walk of Shame. Retry the same bar for free.
+2. **Strip Laundry** — Lift towels 06 and 09 together first for a mixed load. Take a peek, remember where the pairs are, cover them and match all six accessories to undress Pinky.
+3. **Strip High Dive** — Aim at the ring or adjust the spring until the forecast is within 0.4 m of the ring and the path is clear. On dive two try a high lob at spring 6 for a souvenir. Switch back to low to get under the laundry. Lob over the beach balls on dive three.
+4. **Pool phone** — Win all three games, in any order. Enter the extension shown on the deck and press **Call**. Each evening has its own number. This unlocks the fourth secret and the Golden G-String ceremony.
+5. Each game pays 10 once and each secret pays 5 once. Find anything you missed and **Replay the trophy show** at 50/50 for the crowned version. Back to finale returns to the photos and credits.
+
 ## Optional party games
 
 Talk to the cabbie on the Neon Strip, the party host in the hotel lobby, or the pool regular at Studio 69. Choose the free game and read its rules. All three offer rematches and a no-penalty exit.

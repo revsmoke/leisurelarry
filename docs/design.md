@@ -87,6 +87,14 @@ Didi’s suite is a playable detour. Chaz or Chloe can take you there from the h
 - Five optional version-3 save flags track the two completions, ticket, dance and private party. The load validator checks prerequisites. An individual hand starts fresh after leaving. The side trip costs no money or score and cannot complete the main romance.
 - The rooftop date requires an explicit choice, even if the player keeps talking. The private scene leads to a sunrise dance with four guests who can reflect earlier favors, dates and games. Golden Ticket holders get fireworks and a hidden outtake. Poses, replay and returning to the dance leave the saved game alone. Reduced motion keeps stills and manual poses.
 
+## Sunrise Swim Club
+
+The victory screen leads to a walkable pool deck. Each of the four guests chosen by the finale takes a station. Didi runs limbo, two others supervise the towels and the diving board, and the fourth knows the pool phone. Their conversation draws on the evening. The rooftop date offers breakfast or a chance to ask for a kiss. Both choices leave all rewards available. A completed save can reenter through Options, even if the player skipped Room 69.
+
+The first victory at each station earns ten extra points and reveals one digit of a phone extension derived from the saved evening seed. Four hidden jokes are worth five points apiece. Seven optional version-3 save flags determine the score. Each new discovery goes into the notebook and triggers an autosave. Replaying the games or trophy show is free. Leaving halfway through a game resets the round and keeps any discovered secrets. The original ending, inventory, moves, cash and 100 exploration points are independent.
+
+`sunrise.gd` owns cast callbacks, hints, extension and progress. `sunrise_panel.gd` connects each game to the deck, checks page revisions and handles the phone. `sunrise_deck.gd` handles walking, guest targets and the trophy animation. Limbo offers untimed steps, the towels include a peek, and the duck's predicted range and obstacles have text equivalents. Timing, pairs, trajectories and rewards are calculated locally.
+
 ## Visual direction
 
 The backgrounds reinterpret the original game's theatrical room staging with much richer surfaces: saturated magenta and cyan neon, burgundy upholstery, aged brass, emerald tile, violet night skies and wet reflections. The room art is detailed illustration with pixel-like texture, not an attempt to reproduce the original AGI palette or exact pixel grid. Actors are deliberately simple and rendered independently so their movement is readable over the scenery.
